@@ -6,4 +6,4 @@ figures/
 *.png
 .venv/
 pdm/
-resultaten/
+!resultaten/grafieken/*.png
