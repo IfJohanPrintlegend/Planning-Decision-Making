@@ -28,8 +28,9 @@ class MPPI:
     name = "mppi"
 
     def __init__(self, seed=0, K=C.K, N=C.N, lam=C.LAMBDA, d_safe=C.D_SAFE,
-                 sigma=(C.SIGMA_A, C.SIGMA_DELTA)):
+                 sigma=(C.SIGMA_A, C.SIGMA_DELTA), alpha=C.ALPHA):
         self.K, self.N, self.lam, self.sigma = K, N, lam, np.array(sigma)
+        self.gamma = lam * (1 - alpha)  # gewicht van de correctie op de inputs
         self.cost = TrajectoryCost(d_safe)
         self.rng = np.random.default_rng(seed)
         self.U = np.zeros((N, 2))
@@ -44,12 +45,12 @@ class MPPI:
         eps = self.rng.normal(size=(self.K, self.N, 2)) * self.sigma                # 1
         X = rollout(state, self.U + eps)                                            # 2
         S = self.cost(X, path, self.s, ped_prediction)                              # 3
-        S = S + self.lam * (self.U / self.sigma ** 2 * eps).sum((1, 2))
+        S = S + self.gamma * (self.U / self.sigma ** 2 * eps).sum((1, 2))
         w = importance_weights(S, self.lam)                                         # 4
         self.U = self.U + np.tensordot(w, eps, axes=1)                              # 5
         self.U = np.clip(self.U, [C.A_MIN, -C.DELTA_MAX], [C.A_MAX, C.DELTA_MAX])
 
-        self.last = dict(samples=X, weights=w, plan=rollout(state, self.U[None])[0])
+        self.last = dict(samples=X, weights=w, ess=1 / (w ** 2).sum(), plan=rollout(state, self.U[None])[0])
         u = self.U[0].copy()
         self.U = np.vstack([self.U[1:], self.U[-1:]])
         return u

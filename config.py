@@ -102,19 +102,24 @@ PED_RADIUS = 0.2                             # [m]   straal van de voetganger (c
 PED_SPEED_SPREAD = 0.1        # [-]  snelheid = nominaal * U(1 - spread, 1 + spread)
 PED_START_SPREAD = 0.4        # [m]  startpunt schuift U(0, spread) langs de lijn op
 PED_LATERAL_SPREAD = 0.25     # [m]  de hele looplijn schuift U(-spread, spread) opzij
-PED_MEET_TIME = 10.0          # [s]  moment waarop een ongehinderde auto het kruispunt bereikt
-PED_MEET_SPREAD = 1.0         # [s]  de voetganger is daar op PED_MEET_TIME + U(-spread, spread)
+PED_MEET_TIME = 8.4           # [s]  moment waarop een ongehinderde auto het kruispunt bereikt
+PED_MEET_SPREAD = 0.75        # [s]  de voetganger is daar op PED_MEET_TIME + U(-spread, spread)
 PED_MEET_S = 4.30             # [m]  afstand van PED_START tot het kruispunt met het autopad
-PED_SWITCH_WINDOW = (0.0, 2.5)  # [s] gedrag verandert U(...) seconden voor aankomst op het kruispunt
+PED_SWITCH_WINDOW = (0.0, 1.5)  # [s] gedrag verandert U(...) seconden voor aankomst op het kruispunt
 PED_ACC_FACTOR = 1.5          # [-]  S4: eindsnelheid / beginsnelheid
 PED_ACC_TIME = 1.0            # [s]  S4: duur van het versnellen
+PED_PAUSE = (0.5, 2.0)        # [s]  S5: duur van de aarzeling voordat de voetganger verder loopt
+
+# Meetruis op de voetganger (standaard uit; aan met --noise). De oracle heeft hier geen last van.
+NOISE_POS = 0.05              # [m]    standaardafwijking per as
+NOISE_VEL = 0.15              # [m/s]  standaardafwijking per as
 
 # =============================================================================
 # 6. KOSTENFUNCTIE  (gedeeld door MPPI en DWA, zie costs.py en docs/)
 # =============================================================================
-W_PROGRESS = 10.0        # [1/m]   beloning per meter vooruitgang langs het pad
-W_LATERAL = 2.0          # [1/m^2] straf op dwarsafwijking e_lat^2
-W_PED = 60.0             # [1/m^2] straf op binnendringen van de veiligheidsmarge
+W_PROGRESS = 20.0        # [1/m]   beloning per meter vooruitgang langs het pad
+W_LATERAL = 1.0          # [1/m^2] straf op dwarsafwijking e_lat^2
+W_PED = 200.0            # [1/m^2] straf op binnendringen van de veiligheidsmarge
 C_COLL = 1000.0          # [-]     straf per tijdstap in botsing
 D_SAFE = 0.3             # [m]     veiligheidsmarge rond de voetganger (experiment E3)
 STATIC_MARGIN = 0.03     # [m]     extra ruimte tot muren/pilaren (modelfout + rasterfout)
@@ -125,9 +130,10 @@ N_CIRCLES = 3            # [-]     aantal cirkels waarmee de planner de auto ben
 # =============================================================================
 K = 500                  # [-] aantal gesamplede inputreeksen per stap (meer = beter, maar trager)
 N = 25                   # [-] horizon in stappen (N * DT = 2.5 s vooruit kijken)
-LAMBDA = 1.0             # [-] temperatuur: klein = kies vooral de allerbeste rollout,
+LAMBDA = 2.0             # [-] temperatuur: klein = kies vooral de allerbeste rollout,
                          #     groot = middel over veel rollouts (gladder, minder scherp)
-SIGMA_A = 0.8            # [m/s^2] standaardafwijking ruis op a     (Sigma = diag(sigma^2))
+ALPHA = 0.98             # [-] 0 = basisverdeling P rond u = 0, 1 = P rond het huidige plan (Williams: gamma = lambda (1 - alpha))
+SIGMA_A = 1.2            # [m/s^2] standaardafwijking ruis op a     (Sigma = diag(sigma^2))
 SIGMA_DELTA = 0.25       # [rad]   standaardafwijking ruis op delta
 
 DWA_N_SPEED = 10         # [-] DWA: aantal doelsnelheden        (10 x 50 = 500 kandidaten,
