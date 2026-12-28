@@ -117,7 +117,7 @@ def plot_e1():
         for off, planner, colour in ((-0.13, "mppi", BLUE), (0.13, "dwa", ORANGE)):
             for i, b in enumerate(DYNAMIC):
                 rate(ax, i + off, data[noise, planner, b], colour, label=planner.upper() if i == 0 else None)
-        finish(ax, title=title, ylim=(0, None), xticks=range(5),
+        finish(ax, title=title, ylim=(-1.5, 45), xticks=range(5),
                xticklabels=["S1\ncontinue", "S2\nstop", "S3\nreverse", "S4\naccelerate", "S5\nhesitate"])
     axes[0].set_ylabel("Pedestrian collisions [%]")
     axes[1].legend(loc="upper left")
@@ -140,7 +140,7 @@ def plot_e3():
     median_iqr(axes[2], xs, data.values(), "travel_time", BLUE)
     for ax, title in zip(axes, ("Pedestrian collisions [%]", "Minimum clearance [m]", "Travel time, successful runs [s]")):
         finish(ax, title=title, xlabel=r"Safety margin $d_{safe}$ [m]", xticks=xs)
-    axes[0].set_ylim(0, None)
+    axes[0].set_ylim(-0.6, None)
     save(fig, "e3_safety_margin")
 
 
@@ -155,7 +155,7 @@ def plot_e4():
             rate(axes[0, col], i, rows, BLUE)
         t = group([r for r in timing if r[fixed] == val], vary)
         median_iqr(axes[1, col], range(len(xs)), [t[(x,)] for x in xs], "plan_ms_mean", BLUE)
-        finish(axes[0, col], ylim=(0, None))
+        finish(axes[0, col], ylim=(-0.6, 18))
         finish(axes[1, col], ylim=(0, None), xlabel=label, xticks=range(len(xs)), xticklabels=[int(x) for x in xs])
     axes[0, 0].set_ylabel("Collisions [%]")
     axes[1, 0].set_ylabel("Planning time [ms]")
@@ -169,7 +169,7 @@ def plot_e5():
     for off, planner, colour, label in ((-0.08, "mppi", BLUE, "Constant velocity"), (0.08, "mppi_oracle", AQUA, "Oracle")):
         for i, d in enumerate(margins):
             rate(ax, i + off, data[d, planner], colour, label=label if i == 0 else None)
-    finish(ax, ylim=(0, None), xlim=(-0.5, len(margins) - 0.5), xticks=range(len(margins)), xticklabels=margins,
+    finish(ax, ylim=(-0.6, 17), xlim=(-0.5, len(margins) - 0.5), xticks=range(len(margins)), xticklabels=margins,
            xlabel=r"Safety margin $d_{safe}$ [m]", ylabel="Pedestrian collisions [%]")
     ax.legend(loc="upper right")
     save(fig, "e5_oracle")

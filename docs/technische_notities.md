@@ -132,4 +132,60 @@ alleen op scenario's die beide planners halen. De planners zijn afgesteld op see
 experimenten gebruiken seeds 0–19. Seed 0 is tijdens het opsporen van fouten wel bekeken.
 
 ## 8. Resultaten
-E3–E5 lopen nog; de resultaten volgen.
+3112 runs, seeds 0–19 (E4 en E5: 0–9). Tussen haakjes het 95%-interval. Alles opnieuw te maken met
+`python run_experiments.py`; rekentijden hangen van de computer af.
+
+**E1, MPPI tegen DWA** (met S0: 220 runs per planner zonder ruis; met ruis 200 zonder S0)
+
+| | botsing | succes | reistijd (mediaan) |
+|---|---|---|---|
+| MPPI, zonder ruis | 7,3% (4,5–11,5) | 92,3% | 22,2 s |
+| DWA, zonder ruis | 5,5% (3,1–9,3) | 94,5% | 23,9 s |
+| MPPI, met ruis | 10,0% (6,6–14,9) | 88,0% | 23,6 s |
+| DWA, met ruis | 11,0% (7,4–16,1) | 87,5% | 25,2 s |
+
+Gepaard (200 scenario's): zonder ruis botst alleen MPPI 8 keer en alleen DWA 4 keer (p = 0,39); met ruis
+11 tegen 13 (p = 0,84). **Er is dus geen aangetoond verschil in veiligheid.** MPPI is wel sneller: 1,5 ± 0,2 s
+zonder ruis en 1,3 ± 0,4 s met ruis, op scenario's die beide halen. DWA rekent korter: 3,5 tegen 5,7 ms.
+
+**E2, gedrag** (40 runs per cel). Omkeren (S3) geeft de meeste botsingen, bij MPPI 12,5% zonder en 15,0% met
+ruis, bij DWA 15,0% en 25,0%. De intervallen overlappen sterk. De loopsnelheid weegt zwaarder: bij 0,5 m/s
+botst MPPI in 0,8% (zonder ruis, S0 meegeteld), bij 1,0 m/s in 15,0%.
+
+**S1 is geen botsingsvrije controle.** MPPI botst daar in 2 van 40 runs zonder ruis, DWA nooit. Dat gebeurt
+ongeveer 1 s nadat de stilstaande voetganger gaat lopen, bij het eerste kruispunt met het pad. Vanaf de
+tweede stap is de voorspelling daar juist, dus dit wijst op de planner en niet op de voorspeller.
+
+**Snelheid bij botsing** (E1, alle ruisniveaus). De auto stond vrijwel stil (< 0,05 m/s) bij 8 van de 36
+MPPI-botsingen en 14 van de 34 DWA-botsingen: daar liep de voetganger tegen de auto aan.
+
+**E3, veiligheidsmarge** (MPPI, met ruis, 200 runs per waarde)
+
+| d_safe | botsing | timeout | min. afstand (mediaan) | reistijd (mediaan) |
+|---|---|---|---|---|
+| 0,00 | 16,5% (12,0–22,3) | 0,5% | 0,11 m | 20,9 s |
+| 0,15 | 14,0% (9,9–19,5) | 1,5% | 0,18 m | 21,7 s |
+| 0,30 | 10,0% (6,6–14,9) | 2,0% | 0,29 m | 23,6 s |
+| 0,45 | 10,5% (7,0–15,5) | 4,0% | 0,41 m | 23,8 s |
+| 0,60 | 7,5% (4,6–12,0) | 7,0% | 0,54 m | 24,0 s |
+
+Meer marge geeft minder botsingen, maar meer timeouts en een langere reistijd. Succes is het hoogst bij 0,30 m
+(88,0%), al is het verschil met de buren klein.
+
+**E4, samples en horizon** (met ruis, 100 runs per waarde; rekentijd uit TIMING)
+
+| K (N = 25) | botsing | timeout | ms | | N (K = 500) | botsing | timeout | ms |
+|---|---|---|---|---|---|---|---|---|
+| 50 | 5% | 7% | 1,9 | | 10 | 6% | 58% | 2,1 |
+| 100 | 8% | 2% | 2,4 | | 15 | 2% | 21% | 3,2 |
+| 250 | 9% | 0% | 3,8 | | 25 | 7% | 1% | 5,7 |
+| 500 | 7% | 1% | 5,7 | | 35 | 6% | 2% | 8,7 |
+| 1000 | 1% | 13% | 11,4 | | | | | |
+
+De horizon is het duidelijkst: onder 25 stappen strandt de auto vaak. Bij K is er geen vloeiende trend.
+De 13% timeouts bij K = 1000 zijn **niet verklaard**; λ en Σ zijn afgesteld bij K = 500 en niet opnieuw per K.
+Alle instellingen blijven ver onder de regelstap van 100 ms.
+
+**E5, oracle** (zonder ruis, 100 gepaarde scenario's). Bij d_safe = 0 daalt het aantal botsingen van 8 naar 1
+(p = 0,016). Bij d_safe = 0,3 van 3 naar 0; dat is te weinig om iets te bewijzen (p = 0,25). Perfecte kennis
+helpt dus vooral als er geen marge is. Voor een sterkere uitspraak bij 0,3 m zijn meer seeds nodig.
