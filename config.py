@@ -25,6 +25,9 @@ T_MAX = 40.0             # [s]  na deze tijd stopt een run ('timeout') als het d
 # =============================================================================
 L = 0.325                # [m]     wielbasis = afstand achteras-vooras (gebruikt in het bicycle model)
 WHEEL_RADIUS = 0.05      # [m]     wielstraal (om snelheid om te rekenen naar wieltoerental)
+ROLLING_RADIUS = 0.051   # [m] effective rolling radius including Bullet collision margin
+HALF_TRACK = 0.1         # [m] steering pivots and rear wheel joints
+WHEEL_OFFSET = 0.0225    # [m] wheel centre outboard of each joint
 DELTA_MAX = 0.5          # [rad]   maximale stuurhoek (0.5 rad = 29 graden)
 V_MAX = 0.8              # [m/s]   maximale snelheid (minimaal is 0: niet achteruit)
 A_MIN = -2.0             # [m/s^2] maximaal remmen
@@ -57,6 +60,9 @@ PILLARS_FRAC = [
     (0.86, 0.155),                # rechtsonder
 ]
 PILLARS = np.array(PILLARS_FRAC) * _F                        # in meters (niet aanpassen)
+WALL_BOXES = [(min(x, u) - WALL_T / 2, max(x, u) + WALL_T / 2,
+               min(y, v) - WALL_T / 2, max(y, v) + WALL_T / 2)
+              for x, y, u, v in WALLS]
 PILLAR_RADIUS = 0.2               # [m] straal van elke pilaar
 
 # Start en doel van de auto
@@ -65,7 +71,7 @@ GOAL = np.array([0.93, 0.93]) * _F                     # middelpunt doelgebied [
 GOAL_TOL = 0.35                                        # [m] auto is 'aangekomen' binnen deze straal
 
 # =============================================================================
-# 4. REFERENTIEPAD VAN DE AUTO  (stap 2: wordt straks door MPPI gevolgd)
+# 4. REFERENTIEPAD VAN DE AUTO
 # =============================================================================
 # Waypoints (x, y) in fracties, van start naar doel. Grijze stippellijn in de plot.
 # Route aanpassen = punten verschuiven/toevoegen. Check met: python plots.py
@@ -83,16 +89,41 @@ REF_WAYPOINTS = np.array(REF_WAYPOINTS_FRAC) * _F            # in meters (niet a
 # 5. VOETGANGER
 # =============================================================================
 # Loopt over een rechte lijn van PED_START naar PED_END (stippellijn in Fig. 1)
-# en blijft aan het eind staan. Stap 4: gedrag stop / reverse / accelerate.
+# en blijft aan het eind staan.
 PED_START = np.array([0.30, 0.03]) * _F      # beginpunt (fracties -> meters)
 PED_END = np.array([0.97, 0.69]) * _F        # eindpunt
+# Keep the entire cylinder inside the walls, along the original diagonal.
+PED_DIRECTION = (PED_END - PED_START) / np.linalg.norm(PED_END - PED_START)
+PED_START += 0.10 * PED_DIRECTION
+PED_END -= 0.22 * PED_DIRECTION
 PED_SPEED = 0.3                              # [m/s] loopsnelheid
 PED_RADIUS = 0.2                             # [m]   straal van de voetganger (cilinder)
 
 # =============================================================================
-# 6. MPPI  (stap 3: wordt gebruikt in mppi.py)
+# 6. MPPI
 # =============================================================================
 K = 500                  # [-] aantal gesamplede inputreeksen per stap (meer = beter, maar trager)
 N = 25                   # [-] horizon in stappen (N * DT = 2.5 s vooruit kijken)
-LAMBDA = 1.0             # [-] temperatuur: klein = kies vooral de allerbeste rollout,
+LAMBDA = 0.65             # [-] temperatuur: klein = kies vooral de allerbeste rollout,
                          #     groot = middel over veel rollouts (gladder, minder scherp)
+
+# Noise standard deviations, costs per control step and experimental thresholds
+SIGMA = (1.0, 0.40)         # [m/s², rad], independent acceleration and steering
+CAR_OFFSETS = (0.02, 0.18, 0.34)  # [m] disc centres relative to rear axle
+CAR_RADIUS = 0.19          # [m] covers a 0.48 x 0.34 m rectangle
+SAFETY_MARGIN = 0.15       # [m] desired pedestrian surface gap, tunable
+EVAL_GAP = 0.10            # [m] fixed threshold for evaluation
+STATIC_MARGIN = 0.07       # [m] desired wall/pillar surface gap
+W_PROGRESS = 42.0          # [1/m]
+W_LATERAL = 7.0            # [1/m²]
+W_PEDESTRIAN = 180.0       # [1/m²]
+W_STATIC = 350.0           # [1/m²]
+W_ACCEL = 0.015            # [s^4/m²]
+W_STEER = 0.08             # [1/rad²]
+W_CHANGE = 0.8             # [1/rad²] steering increment
+COLLISION_COST = 500.0     # per predicted penetration, dimensionless
+
+# Deterministic short-horizon local baseline
+GRID_HORIZON = 12
+GRID_ACCELERATIONS = 7
+GRID_STEERING = 21

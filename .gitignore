@@ -6,3 +6,5 @@ figures/
 *.png
 .venv/
 pdm/
+last_plan.npz
+!docs/evidence/*.png
