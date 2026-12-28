@@ -132,4 +132,4 @@ alleen op scenario's die beide planners halen. De planners zijn afgesteld op see
 experimenten gebruiken seeds 0–19. Seed 0 is tijdens het opsporen van fouten wel bekeken.
 
 ## 8. Resultaten
-RESULTATEN_HIER
+E3–E5 lopen nog; de resultaten volgen.
