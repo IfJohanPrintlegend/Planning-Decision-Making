@@ -139,12 +139,9 @@ class GarageEnv:
         delta [rad]  : stuurhoek   -> stuurgewrichten draaien naar deze hoek
         """
         a, delta = u
-        self.v_cmd = float(np.clip(self.v_cmd + a * C.DT, 0.0, C.V_MAX))
-        cmd = wheel_commands(self.v_cmd, float(np.clip(delta, -C.DELTA_MAX, C.DELTA_MAX)))
-        for j in self.wheels:          # snelheid [m/s] -> wieltoerental [rad/s]
-            side, axle = self.joint_side[j]
-            p.setJointMotorControl2(self.car, j, p.VELOCITY_CONTROL,
-                                    targetVelocity=cmd[side][axle] / C.WHEEL_RADIUS, force=10)
+        v_from = self.v_cmd
+        self.v_cmd = float(np.clip(v_from + np.clip(a, C.A_MIN, C.A_MAX) * C.DT, 0.0, C.V_MAX))
+        cmd = wheel_commands(1.0, float(np.clip(delta, -C.DELTA_MAX, C.DELTA_MAX)))
         for j in self.steering:
             p.setJointMotorControl2(self.car, j, p.POSITION_CONTROL,
                                     targetPosition=cmd[self.joint_side[j][0]]["steer"])
@@ -154,6 +151,12 @@ class GarageEnv:
             if self.ped is not None:   # voetganger beweegt vloeiend mee, niet in sprongen van DT
                 q = ped_from + (ped_to - ped_from) * (i + 1) / C.SIM_SUBSTEPS
                 p.resetBasePositionAndOrientation(self.ped, [q[0], q[1], 0.3], [0, 0, 0, 1])
+            # snelheid loopt binnen DT lineair op of af: een echte versnelling, geen sprong
+            v = v_from + (self.v_cmd - v_from) * (i + 1) / C.SIM_SUBSTEPS
+            for j in self.wheels:      # snelheid [m/s] -> wieltoerental [rad/s]
+                side, axle = self.joint_side[j]
+                p.setJointMotorControl2(self.car, j, p.VELOCITY_CONTROL,
+                                        targetVelocity=v * cmd[side][axle] / C.WHEEL_RADIUS, force=10)
             p.stepSimulation()
             state = self.get_state()   # elke substap meten, zodat we geen kort contact missen
             if self.ped is not None:
