@@ -17,8 +17,8 @@ import config as C
 BEHAVIOURS = {"S0": "none", "S1": "continue", "S2": "stop", "S3": "reverse", "S4": "accelerate",
               "S5": "hesitate"}
 _LINE = C.PED_END - C.PED_START
-LINE_LENGTH = float(np.linalg.norm(_LINE))
-DIRECTION = _LINE / LINE_LENGTH
+DIRECTION = _LINE / np.linalg.norm(_LINE)
+LINE_LENGTH = float(np.linalg.norm(_LINE)) - C.PED_END_GAP
 
 
 @dataclass(frozen=True)
@@ -39,7 +39,7 @@ def make_scenario(behaviour, seed, nominal_speed=C.PED_SPEED):
     t_switch, en elke planner krijgt exact hetzelfde scenario."""
     rng = np.random.default_rng([seed, int(round(nominal_speed * 1000))])
     speed = nominal_speed * rng.uniform(1 - C.PED_SPEED_SPREAD, 1 + C.PED_SPEED_SPREAD)
-    s_start = rng.uniform(0, C.PED_START_SPREAD)
+    s_start = rng.uniform(*C.PED_START_RANGE)
     lateral = rng.uniform(-C.PED_LATERAL_SPREAD, C.PED_LATERAL_SPREAD)
     t_meet = C.PED_MEET_TIME + rng.uniform(-C.PED_MEET_SPREAD, C.PED_MEET_SPREAD)
     t_start = max(0.0, t_meet - (C.PED_MEET_S - s_start) / speed)
@@ -55,11 +55,9 @@ class Pedestrian:
         s = np.empty(n + 1)
         s[0] = sc.s_start
         for i in range(n):
-            s[i + 1] = np.clip(s[i] + self._speed((i + 0.5) * C.DT) * C.DT, 0.0, LINE_LENGTH)
+            s[i + 1] = np.clip(s[i] + self._speed((i + 0.5) * C.DT) * C.DT, sc.s_start, LINE_LENGTH)
         normal = np.array([-DIRECTION[1], DIRECTION[0]])
         self._track = C.PED_START + s[:, None] * DIRECTION + sc.lateral * normal
-        r = C.PED_RADIUS
-        self._track = np.clip(self._track, r, C.GARAGE_SIZE - r)     # niet door de buitenmuur
         self._i = 0
 
     def _speed(self, t):

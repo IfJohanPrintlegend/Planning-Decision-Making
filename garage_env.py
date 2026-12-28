@@ -120,7 +120,9 @@ class GarageEnv:
         geen botsingsvorm heeft: alleen de wielen, de lidar en de camera hebben die."""
         half = [(C.CAR_FRONT - C.CAR_REAR) / 2, C.CAR_HALF_WIDTH, 0.05]
         shape = p.createCollisionShape(p.GEOM_BOX, halfExtents=half)
-        self.footprint = p.createMultiBody(0, shape, -1, [0, 0, -5])
+        # zonder eigen weergave tekent PyBullet de botsingsvorm; daarom een onzichtbaar klein punt
+        dot = p.createVisualShape(p.GEOM_SPHERE, radius=0.001, rgbaColor=[0, 0, 0, 0])
+        self.footprint = p.createMultiBody(0, shape, dot, [0, 0, -5])
         p.setCollisionFilterGroupMask(self.footprint, -1, 0, 0)
 
     def _load_pedestrian(self):

@@ -104,8 +104,27 @@ def summary(name, keys, folder="results"):
         m = lambda c: np.mean([r[c] for r in rs])                       # noqa: E731
         clear, travel = [r["min_ped_clearance"] for r in rs], [r["travel_time"] for r in rs]
         print(f"{str(key):44s}{n:5d}{m('success'):8.1%}{k / n:8.1%} ({lo:5.1%}-{hi:5.1%}){m('collision_static'):6.1%}"
-              f"{m('timeout'):8.1%}{m('margin_violation'):10.1%}{np.median(clear):7.2f}"
+              f"{m('timeout'):8.1%}{m('margin_violation'):10.1%}{np.nanmedian(clear) if any(c == c for c in clear) else np.nan:7.2f}"
               f"{np.nanmedian(travel) if m('success') else np.nan:7.1f}{m('plan_ms_mean'):6.1f}")
+
+
+def paired(folder="results"):
+    """E1 per paar (zelfde scenario): wie botst waar de ander dat niet doet, en de reistijd
+    alleen op scenario's die beide planners halen (anders vergelijk je ongelijke groepen)."""
+    from math import comb
+    print("\nE1 gepaard (zonder S0)")
+    for noise in (0.0, 1.0):
+        rows = {(r["planner"], r["behaviour"], r["nominal_speed"], r["seed"]): r
+                for r in load("E1", folder) if r["noise"] == noise and r["behaviour"] != "S0"}
+        pairs = [(r, rows[("dwa",) + k[1:]]) for k, r in rows.items() if k[0] == "mppi"]
+        b = sum(m["collision_ped"] > d["collision_ped"] for m, d in pairs)
+        c = sum(m["collision_ped"] < d["collision_ped"] for m, d in pairs)
+        n = b + c                                                       # exacte tekentoets (McNemar)
+        pval = min(1.0, 2 * sum(comb(n, i) for i in range(min(b, c) + 1)) / 2 ** n)
+        both = np.array([m["travel_time"] - d["travel_time"] for m, d in pairs if m["success"] and d["success"]])
+        print(f"  ruis={int(noise)}: {len(pairs)} paren | alleen MPPI botst {b}, alleen DWA botst {c}, p={pval:.3f}"
+              f" | reistijd MPPI-DWA {both.mean():+.2f} s +- {1.96 * both.std(ddof=1) / np.sqrt(len(both)):.2f}"
+              f" (n={len(both)})")
 
 
 SUMMARIES = [("E1", ("noise", "planner")), ("E1", ("noise", "planner", "behaviour")),
@@ -147,6 +166,8 @@ def main():
     for name, keys in SUMMARIES:
         if name in todo and os.path.exists(os.path.join(args.out, name + ".csv")):
             summary(name, keys, args.out)
+    if "E1" in todo and os.path.exists(os.path.join(args.out, "E1.csv")):
+        paired(args.out)
 
 
 if __name__ == "__main__":

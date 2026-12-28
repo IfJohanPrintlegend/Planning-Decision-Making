@@ -100,3 +100,11 @@ def test_experimenten_zijn_gepaard():
 def test_wilson():
     lo, hi = wilson(0, 100)
     assert lo == 0 and 0.03 < hi < 0.04
+
+
+def test_voetganger_loopt_nergens_door_een_muur():
+    from costs import static_distance
+    for seed in range(100):
+        for b in ("S1", "S3"):
+            track = Pedestrian(make_scenario(b, seed, 1.0))._track
+            assert static_distance(track).min() >= C.PED_RADIUS - 1e-6

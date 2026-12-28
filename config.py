@@ -100,7 +100,8 @@ PED_RADIUS = 0.2                             # [m]   straal van de voetganger (c
 
 # Randomisatie (alles wordt per seed getrokken in pedestrian.make_scenario)
 PED_SPEED_SPREAD = 0.1        # [-]  snelheid = nominaal * U(1 - spread, 1 + spread)
-PED_START_SPREAD = 0.4        # [m]  startpunt schuift U(0, spread) langs de lijn op
+PED_START_RANGE = (0.3, 0.7)  # [m]  startpunt ligt U(...) voorbij PED_START (0.3 = net vrij van het muurtje)
+PED_END_GAP = 0.4             # [m]  stopt zover voor PED_END, anders staat hij half in de muur
 PED_LATERAL_SPREAD = 0.25     # [m]  de hele looplijn schuift U(-spread, spread) opzij
 PED_MEET_TIME = 8.4           # [s]  moment waarop een ongehinderde auto het kruispunt bereikt
 PED_MEET_SPREAD = 0.75        # [s]  de voetganger is daar op PED_MEET_TIME + U(-spread, spread)
