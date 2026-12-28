@@ -4,7 +4,7 @@ dynamics.py -- HET AUTOMODEL
 Kinematisch bicycle model: toestand x = (x, y, theta, v), input u = (a, delta).
 
 Werkt ook voor K rollouts tegelijk (arrays met vorm (K, 4) en (K, 2)),
-dat heeft MPPI straks nodig.
+dat gebruiken MPPI en DWA.
 """
 import numpy as np
 import config as C
@@ -19,3 +19,13 @@ def step(state, u, dt=C.DT):
     th_new = (th + v / C.L * np.tan(delta) * dt + np.pi) % (2 * np.pi) - np.pi
     v_new = np.clip(v + a * dt, 0.0, C.V_MAX)
     return np.stack([x_new, y_new, th_new, v_new], axis=-1)
+
+
+def rollout(state, U, dt=C.DT):
+    """Voorspel K trajecten: state (4,), U (K, N, 2) -> toestanden (K, N+1, 4), inclusief de start."""
+    K, N, _ = U.shape
+    X = np.empty((K, N + 1, 4))
+    X[:, 0] = state
+    for t in range(N):
+        X[:, t + 1] = step(X[:, t], U[:, t], dt)
+    return X

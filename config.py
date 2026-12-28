@@ -24,11 +24,17 @@ T_MAX = 40.0             # [s]  na deze tijd stopt een run ('timeout') als het d
 # 2. AUTO  (racecar.urdf uit pybullet_data: schaalmodel, ca. 46 x 30 cm)
 # =============================================================================
 L = 0.325                # [m]     wielbasis = afstand achteras-vooras (gebruikt in het bicycle model)
-WHEEL_RADIUS = 0.05      # [m]     wielstraal (om snelheid om te rekenen naar wieltoerental)
+WHEEL_RADIUS = 0.0508    # [m]     effectieve rolstraal, gekalibreerd met een rechte rit in PyBullet
+TRACK = 0.245            # [m]     spoorbreedte (afstand tussen linker- en rechterwiel, uit de URDF)
 DELTA_MAX = 0.5          # [rad]   maximale stuurhoek (0.5 rad = 29 graden)
 V_MAX = 0.8              # [m/s]   maximale snelheid (minimaal is 0: niet achteruit)
 A_MIN = -2.0             # [m/s^2] maximaal remmen
 A_MAX = 1.0              # [m/s^2] maximaal gas geven
+# Omtrek (footprint) van de auto als rechthoek t.o.v. het midden van de achteras.
+# Omvat alle botsingsvormen van de URDF (wielen, lidar, camera).
+CAR_REAR = -0.052        # [m]     achterkant (x in autoframe)
+CAR_FRONT = 0.406        # [m]     voorkant
+CAR_HALF_WIDTH = 0.147   # [m]     halve breedte
 
 # =============================================================================
 # 3. GARAGE  (indeling zoals Fig. 1 van het rapport)
@@ -79,20 +85,56 @@ REF_WAYPOINTS_FRAC = [
 ]
 REF_WAYPOINTS = np.array(REF_WAYPOINTS_FRAC) * _F            # in meters (niet aanpassen)
 
+PATH_SMOOTHING = 3       # [-] aantal keer hoeken afsnijden (Chaikin); 0 = scherpe hoeken
+PATH_DS = 0.05           # [m] afstand tussen punten op het gladde pad
+
 # =============================================================================
 # 5. VOETGANGER
 # =============================================================================
-# Loopt over een rechte lijn van PED_START naar PED_END (stippellijn in Fig. 1)
-# en blijft aan het eind staan. Stap 4: gedrag stop / reverse / accelerate.
+# Loopt over een rechte lijn van PED_START naar PED_END (stippellijn in Fig. 1).
 PED_START = np.array([0.30, 0.03]) * _F      # beginpunt (fracties -> meters)
 PED_END = np.array([0.97, 0.69]) * _F        # eindpunt
-PED_SPEED = 0.3                              # [m/s] loopsnelheid
+PED_SPEED = 0.5                              # [m/s] standaard loopsnelheid (rapport: 0.5-1.0)
+PED_SPEEDS = (0.5, 1.0)                      # [m/s] nominale snelheden in de experimenten (rapport)
 PED_RADIUS = 0.2                             # [m]   straal van de voetganger (cilinder)
 
+# Randomisatie (alles wordt per seed getrokken in pedestrian.make_scenario)
+PED_SPEED_SPREAD = 0.1        # [-]  snelheid = nominaal * U(1 - spread, 1 + spread)
+PED_START_SPREAD = 0.4        # [m]  startpunt schuift U(0, spread) langs de lijn op
+PED_LATERAL_SPREAD = 0.25     # [m]  de hele looplijn schuift U(-spread, spread) opzij
+PED_MEET_TIME = 10.0          # [s]  moment waarop een ongehinderde auto het kruispunt bereikt
+PED_MEET_SPREAD = 1.0         # [s]  de voetganger is daar op PED_MEET_TIME + U(-spread, spread)
+PED_MEET_S = 4.30             # [m]  afstand van PED_START tot het kruispunt met het autopad
+PED_SWITCH_WINDOW = (0.0, 2.5)  # [s] gedrag verandert U(...) seconden voor aankomst op het kruispunt
+PED_ACC_FACTOR = 1.5          # [-]  S4: eindsnelheid / beginsnelheid
+PED_ACC_TIME = 1.0            # [s]  S4: duur van het versnellen
+
 # =============================================================================
-# 6. MPPI  (stap 3: wordt gebruikt in mppi.py)
+# 6. KOSTENFUNCTIE  (gedeeld door MPPI en DWA, zie costs.py en docs/)
+# =============================================================================
+W_PROGRESS = 10.0        # [1/m]   beloning per meter vooruitgang langs het pad
+W_LATERAL = 2.0          # [1/m^2] straf op dwarsafwijking e_lat^2
+W_PED = 60.0             # [1/m^2] straf op binnendringen van de veiligheidsmarge
+C_COLL = 1000.0          # [-]     straf per tijdstap in botsing
+D_SAFE = 0.3             # [m]     veiligheidsmarge rond de voetganger (experiment E3)
+STATIC_MARGIN = 0.03     # [m]     extra ruimte tot muren/pilaren (modelfout + rasterfout)
+N_CIRCLES = 3            # [-]     aantal cirkels waarmee de planner de auto benadert
+
+# =============================================================================
+# 7. PLANNERS
 # =============================================================================
 K = 500                  # [-] aantal gesamplede inputreeksen per stap (meer = beter, maar trager)
 N = 25                   # [-] horizon in stappen (N * DT = 2.5 s vooruit kijken)
 LAMBDA = 1.0             # [-] temperatuur: klein = kies vooral de allerbeste rollout,
                          #     groot = middel over veel rollouts (gladder, minder scherp)
+SIGMA_A = 0.8            # [m/s^2] standaardafwijking ruis op a     (Sigma = diag(sigma^2))
+SIGMA_DELTA = 0.25       # [rad]   standaardafwijking ruis op delta
+
+DWA_N_SPEED = 10         # [-] DWA: aantal doelsnelheden        (10 x 50 = 500 kandidaten,
+DWA_N_STEER = 50         # [-] DWA: aantal stuurhoeken           net zoveel als K)
+DWA_N = 15               # [-] DWA: horizon in stappen
+
+# =============================================================================
+# 8. EVALUATIE  (blijft gelijk, ook als D_SAFE van de planner verandert)
+# =============================================================================
+D_EVAL = 0.2             # [m] vrije afstand auto-voetganger waaronder we een 'margin violation' tellen
