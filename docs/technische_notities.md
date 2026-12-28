@@ -152,6 +152,12 @@ zonder ruis en 1,3 ± 0,4 s met ruis, op scenario's die beide halen. DWA rekent 
 ruis, bij DWA 15,0% en 25,0%. De intervallen overlappen sterk. De loopsnelheid weegt zwaarder: bij 0,5 m/s
 botst MPPI in 0,8% (zonder ruis, S0 meegeteld), bij 1,0 m/s in 15,0%.
 
+**Vóór en na de omslag.** Zonder ruis vallen 10 van de 16 MPPI-botsingen vóór de gedragsverandering of in S1,
+steeds bij dezelfde 2 seeds; met ruis 15 van de 20 bij 3 seeds. Omdat S1–S5 tot de omslag gelijk zijn, telt
+zo'n botsing vijf keer mee. De intervallen hierboven gaan uit van onafhankelijke runs en zijn dus te smal.
+Na de omslag botst MPPI 6 keer en DWA 12 keer, met ruis 5 en 17 keer. Per seed getoetst is dat niet
+significant (met ruis p = 0,18). Zie `make_results.py` en de map `resultaten/`.
+
 **S1 is geen botsingsvrije controle.** MPPI botst daar in 2 van 40 runs zonder ruis, DWA nooit. Dat gebeurt
 ongeveer 1 s nadat de stilstaande voetganger gaat lopen, bij het eerste kruispunt met het pad. Vanaf de
 tweede stap is de voorspelling daar juist, dus dit wijst op de planner en niet op de voorspeller.

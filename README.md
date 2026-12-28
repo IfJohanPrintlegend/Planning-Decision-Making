@@ -41,6 +41,7 @@ python run_experiments.py E1 E3 --seeds 20 --jobs 4    # selectie
 python run_experiments.py                              # alles (3112 runs)
 python run_experiments.py --summary                    # tabellen van bestaande CSV's
 python plots.py --experiments                          # figuren naar figures/
+python make_results.py                                 # map resultaten/ met grafieken en tabellen
 ```
 Elke run is één regel in `results/<experiment>.csv`, ook als hij mislukt: scenario, seed, begin-
 condities, planner en parameters, uitkomst, vrije afstand, reistijd en rekentijd. Definities staan in
