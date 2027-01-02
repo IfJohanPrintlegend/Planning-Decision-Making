@@ -12,6 +12,7 @@ bouwen: lees deze na. Alles staat in `config.py`, tenzij anders vermeld.
 | Een voetganger die tegen een stilstaande auto loopt telt als botsing, apart gemeld als "passief" | volgt de scope en laat het verschil zien |
 | α = 0; standaard d_safe = 0,5 m, N = 30, K = 500 | precies (11)–(14); middelpunten van E2 |
 | MPPI-oracle draait mee in de d_safe-reeks van E2 (uitbreiding van de scope) | bij d_safe = 0,5 botste MPPI-CV in ontwikkelruns niet; zo zien we bij welke marge voorspelfouten gevaarlijk worden |
+| Definitieve resultaten gaan mee in git (wijkt af van de opdracht) | alle runs komen van één laptop, zodat de groep dezelfde getallen gebruikt. De aparte map `eindresultaten/` houdt rooktests en tussentijdse runs eruit |
 | Haalt de oracle na kort afstellen geen 80% in S2, dan eerst overleg | anders meet E1 vooral de planner |
 
 Uitkomst van die laatste controle (ontwikkelruns, seeds 1020–1049, **geen resultaat voor het verslag**): MPPI-oracle haalde 27 van

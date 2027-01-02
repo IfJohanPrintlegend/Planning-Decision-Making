@@ -8,7 +8,8 @@ results/
   quick/                    dezelfde indeling voor de rooktest: geen resultaten
   demo/                     video's van demo.py
 ```
-`results/` staat in `.gitignore`. Maak zelf een kopie van de definitieve runs.
+`results/` staat in `.gitignore`. `publish_results.py` kopieert de definitieve `runs.csv`, `meta.json`, `best.json`, tabellen en figuren naar
+`eindresultaten/`, en die map gaat wel mee in git. De trajecten (`traj/`) blijven alleen op de laptop die de runs draaide.
 
 ## runs.csv: één regel per run
 Lege cel = niet van toepassing. Een run die crasht staat niet in `runs.csv` maar in `errors.log`, en wordt bij een herstart

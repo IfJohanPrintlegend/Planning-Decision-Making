@@ -60,7 +60,15 @@ Runs die stranden duren langer, dus reken op uitloop. De voortgangsbalk toont de
 | `results/tables` | tabellen als CSV en LaTeX |
 | `results/figures` | figuren als PDF |
 
-Elke kolom en elk bestand: [docs/resultaten_formaat.md](docs/resultaten_formaat.md). `results/` gaat niet mee in git: maak zelf een kopie.
+Elke kolom en elk bestand: [docs/resultaten_formaat.md](docs/resultaten_formaat.md). 
+
+`results/` zelf gaat niet mee in git. De **definitieve** resultaten wel, in de map `eindresultaten/`. Alle runs komen van één
+laptop, zodat de hele groep dezelfde getallen in het verslag gebruikt. Na stap 2e, als alles compleet is:
+```bash
+python publish_results.py
+git add eindresultaten && git commit -m "Eindresultaten" && git push
+```
+Het script weigert als er runs ontbreken of als `config.py` na de runs is veranderd.
 
 ## 4. Demo en één seed naspelen
 ```bash
@@ -92,6 +100,7 @@ pakketversies; alleen de rekentijd verschilt). Instellingen uit E2 speel je na d
 | `garage_env.py` | PyBullet: garage, auto, voetgangers, botsingen |
 | `simulate.py` | één run en de metrics |
 | `run_all.py`, `analyze.py`, `statistics_tools.py` | experimenten, tabellen en figuren, statistiek |
+| `publish_results.py` | definitieve resultaten naar `eindresultaten/` kopiëren |
 | `demo.py` | afspelen en opnemen |
 | `tests/` | automatische tests |
 
