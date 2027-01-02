@@ -4,7 +4,7 @@ import pybullet as p
 import pytest
 import config as C
 import dynamics
-from garage_env import GarageEnv, rect_disc_clearance, wheel_commands
+from garage_env import GarageEnv, wheel_commands
 
 
 def test_rechtdoor_en_remmen_in_model():
@@ -45,16 +45,16 @@ def test_rollout_is_herhaald_step():
 
 def drive(inputs):
     """Rij in PyBullet op een lege vloer; geeft (gemeten, voorspeld) trajecten vanaf stilstand."""
-    env = GarageEnv(with_pedestrian=False)
+    env = GarageEnv()
     for body in env.static_ids:
         p.removeBody(body)
     env.static_ids = []
     p.resetBasePositionAndOrientation(env.car, [4, 4, 0.05], [0, 0, 0, 1])
     for _ in range(5):
-        env.apply((0, 0), (0, 0))
+        env.apply((0, 0))
     real, model = [env.get_state()], [env.get_state()]
     for u in inputs:
-        env.apply(u, (0, 0))
+        env.apply(u)
         real.append(env.get_state())
         model.append(dynamics.step(model[-1], np.array(u, float)))
     env.close()
@@ -93,41 +93,62 @@ def test_ackermann_wielen():
     assert left_turn["left"]["rear"] < 0.5 < left_turn["right"]["rear"]
 
 
-def test_rechthoek_schijf_afstand():
-    s = np.array([1.0, 2.0, 0.0, 0.0])
-    assert rect_disc_clearance(s, (1 + C.CAR_FRONT + 0.5, 2), 0.2) == pytest.approx(0.3)
-    assert rect_disc_clearance(s, (1.1, 2 + C.CAR_HALF_WIDTH + 0.2), 0.2) == pytest.approx(0.0)
-    assert rect_disc_clearance(s, (1.1, 2.0), 0.2) < 0
-    turned = np.array([1.0, 2.0, np.pi / 2, 0.0])
-    assert rect_disc_clearance(turned, (1, 2 + C.CAR_FRONT + 0.5), 0.2) == pytest.approx(0.3)
+def stand_still_with_pedestrian(offsets):
+    """Auto staat stil (kijkt naar +y); de voetganger loopt langs de gegeven x-afstanden naast het midden."""
+    env = GarageEnv(n_peds=1)
+    for _ in range(5):
+        env.apply((0, 0), [[np.nan] * 2], [[np.nan] * 2])
+    x, y = env.get_state()[:2]
+    q = [np.array([[x + C.CAR_HALF_WIDTH + C.PED_RADIUS + o, y + (C.CAR_FRONT + C.CAR_REAR) / 2]]) for o in offsets]
+    for a, b in zip(q[:-1], q[1:]):
+        env.apply((0, 0), a, b)
+    env.close()
+    return env
 
 
-def test_afstand_klopt_met_pybullet_en_omvat_alle_vormen():
+def test_afstand_tot_voetganger_klopt():
+    env = stand_still_with_pedestrian([0.5, 0.2, 0.2, 0.6])
+    assert env.contact is None
+    assert env.ped_clearance[0] == pytest.approx(0.2, abs=0.01)      # kleinste over de hele run
+
+
+def test_botsing_met_carrosserie_wordt_gezien_ook_als_hij_kort_duurt():
+    """Het midden van de zijkant ligt tussen de wielen: zonder het carrosserieblok mist PyBullet dit."""
+    env = stand_still_with_pedestrian([0.1, -0.02, 0.1])
+    assert env.contact["kind"] == "pedestrian" and env.contact["index"] == 0
+    assert abs(env.contact["speed"]) < C.V_PASSIVE
+    assert env.ped_clearance[0] <= 0
+
+
+def test_afwezige_voetganger_botst_niet():
+    env = GarageEnv(n_peds=1)
+    here = env.get_state()[:2][None]
+    env.apply((0, 0), here * np.nan, here)
+    env.close()
+    assert env.contact is None
+
+
+def test_botsing_met_muur_en_pilaar():
+    for pillars, steps in (((), 60), ([(C.START[0], C.START[1] + 1.2)], 30)):
+        env = GarageEnv(pillars)
+        for _ in range(steps):
+            env.apply((1.0, 0.0))
+            if env.contact:
+                break
+        y = env.get_state()[1]
+        env.close()
+        assert env.contact["kind"] == "static" and env.contact["speed"] > 0.5
+        edge = C.START[1] + 1.2 - C.PILLAR_RADIUS if pillars else C.WALLS[1][1] - C.WALL_T / 2
+        assert y + C.CAR_FRONT == pytest.approx(edge, abs=0.05)
+
+
+def test_omtrek_omvat_alle_vormen():
     env = GarageEnv()
     state = env.get_state()
-    env.clearance_static(state)                          # zet de footprint op de auto
-    for q in [(1.3, 1.2), (0.3, 1.5), (1.0, 0.7)]:
-        p.resetBasePositionAndOrientation(env.ped, [*q, 0.3], [0, 0, 0, 1])
-        near = min(c[8] for c in p.getClosestPoints(env.footprint, env.ped, 3.0))
-        assert rect_disc_clearance(state, q, C.PED_RADIUS) == pytest.approx(near, abs=0.005)
-    for j in range(p.getNumJoints(env.car)):
+    for j in range(-1, p.getNumJoints(env.car)):
         if p.getCollisionShapeData(env.car, j):
             lo, hi = p.getAABB(env.car, j)
-            # auto wijst naar +y: x_auto = y_wereld
-            assert lo[1] - state[1] >= C.CAR_REAR - 0.003 and hi[1] - state[1] <= C.CAR_FRONT + 0.003
-            assert abs(lo[0] - state[0]) <= C.CAR_HALF_WIDTH + 0.003
-    env.close()
-
-
-def test_botsingen_worden_gezien():
-    env = GarageEnv()
-    env.apply((0, 0), C.PED_START)
-    assert not env.hit_pedestrian() and not env.hit_static()
-    env.apply((0, 0), C.START[:2] + [0, 0.3])
-    assert env.hit_pedestrian()
-    for _ in range(60):
-        env.apply((1, 0), C.PED_START)
-        if env.hit_static():
-            break
-    assert env.hit_static()
+            # auto wijst naar +y: x_auto = y_wereld. PyBullet telt ca. 1 mm marge op bij de AABB.
+            assert lo[1] - state[1] >= C.CAR_REAR - 0.005 and hi[1] - state[1] <= C.CAR_FRONT + 0.005
+            assert abs(lo[0] - state[0]) <= C.CAR_HALF_WIDTH + 0.005
     env.close()

@@ -113,8 +113,8 @@ PED_FACTOR = 2.0              # [-]   S3: snelheid na / voor het verdubbelen
 # =============================================================================
 # 6. KOSTENFUNCTIE  (gedeeld door MPPI en DWA, zie costs.py en docs/)
 # =============================================================================
-W_PROGRESS = 20.0        # [1/m]   w_s: beloning per meter vooruitgang langs het pad
-W_LATERAL = 1.0          # [1/m^2] w_d: straf op dwarsafwijking e_lat^2
+W_PROGRESS = 40.0        # [1/m]   w_s: beloning per meter vooruitgang langs het pad
+W_LATERAL = 10.0          # [1/m^2] w_d: straf op dwarsafwijking e_lat^2
 W_PED = 200.0            # [1/m^2] w_p: straf op binnendringen van de veiligheidsmarge
 C_COLL = 1000.0          # [-]     straf per tijdstap in botsing
 D_SAFE = 0.5             # [m]     veiligheidsmarge rond voetgangers (E2)
@@ -126,10 +126,10 @@ N_CIRCLES = 3            # [-]     aantal cirkels waarmee de planner de auto ben
 # =============================================================================
 K = 500                  # [-] aantal gesamplede inputreeksen per stap (E2)
 N = 30                   # [-] horizon in stappen (N * DT = 3 s vooruit kijken) (E2)
-LAMBDA = 2.0             # [-] temperatuur: klein = kies vooral de allerbeste rollout (E2)
+LAMBDA = 0.65             # [-] temperatuur: klein = kies vooral de allerbeste rollout (E2)
 ALPHA = 0.0              # [-] 0 = basisverdeling P rond u = 0, precies vgl. 11-14 van het rapport
-SIGMA_A = 1.2            # [m/s^2] standaardafwijking ruis op a     (Sigma = diag(sigma^2))
-SIGMA_DELTA = 0.25       # [rad]   standaardafwijking ruis op delta
+SIGMA_A = 1.5            # [m/s^2] standaardafwijking ruis op a     (Sigma = diag(sigma^2))
+SIGMA_DELTA = 0.4       # [rad]   standaardafwijking ruis op delta
 
 DWA_N_SPEED = 10         # [-] DWA: aantal doelsnelheden        (10 x 50 = 500 kandidaten,
 DWA_N_STEER = 50         # [-] DWA: aantal stuurhoeken           net zoveel als K)
@@ -140,3 +140,24 @@ DWA_N = 15               # [-] DWA: horizon in stappen
 # =============================================================================
 V_PASSIVE = 0.05         # [m/s] rijdt de auto langzamer dan dit bij contact, dan heet de botsing 'passief'
 ENCOUNTER_DIST = 1.0     # [m]   binnen deze vrije afstand telt een voetganger als 'ontmoet'
+
+# =============================================================================
+# 9. EXPERIMENTEN  (run_all.py)
+# =============================================================================
+EVAL_SEEDS = 100                          # [-] evaluatieseeds 0 .. EVAL_SEEDS-1 (E1 en E2)
+TUNE_SEEDS = tuple(range(1000, 1020))     # alleen voor afstellen, nooit voor resultaten
+TIMING_SEEDS = tuple(range(5))            # rekentijdmeting: weinig seeds, één run tegelijk
+
+# E2: één parameter tegelijk, de standaardwaarde staat in het midden.
+E2_VALUES = {
+    "d_safe": (0.0, 0.25, 0.5, 0.75, 1.0),                                  # [m]
+    "lam": tuple(round(f * LAMBDA, 6) for f in (0.1, 0.3, 1, 3, 10)),       # [-]
+    "N": (10, 20, 30, 40, 50),                                              # [stappen]
+    "K": (100, 250, 500, 1000, 2000),                                       # [-]
+}
+
+# Afstellen: elke planner krijgt evenveel instellingen (4 gedeelde gewichten x 6 eigen instellingen).
+TUNE_WEIGHTS = ((40.0, 5.0, 200.0), (40.0, 10.0, 200.0), (40.0, 20.0, 200.0), (40.0, 10.0, 400.0))
+#                (W_PROGRESS, W_LATERAL, W_PED), gelijk voor MPPI en DWA
+TUNE_MPPI = tuple(dict(lam=lam, sigma=s) for lam in (0.3, 0.65, 1.3) for s in ((1.0, 0.4), (1.5, 0.4)))
+TUNE_DWA = tuple(dict(N=n, n_speed=v, n_steer=d) for n in (10, 15, 20) for v, d in ((10, 50), (20, 25)))
