@@ -101,6 +101,7 @@ pakketversies; alleen de rekentijd verschilt). Instellingen uit E2 speel je na d
 | `simulate.py` | één run en de metrics |
 | `run_all.py`, `analyze.py`, `statistics_tools.py` | experimenten, tabellen en figuren, statistiek |
 | `publish_results.py` | definitieve resultaten naar `eindresultaten/` kopiëren |
+| `examples.py` | voorbeeldruns als figuur en video, naar [voorbeelden/](voorbeelden/README.md) |
 | `demo.py` | afspelen en opnemen |
 | `tests/` | automatische tests |
 
