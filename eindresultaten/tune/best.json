@@ -1,0 +1,784 @@
+{
+ "config": {
+  "W_PROGRESS": 40.0,
+  "W_LATERAL": 20.0,
+  "W_PED": 200.0,
+  "LAMBDA": 0.3,
+  "SIGMA_A": 1.5,
+  "SIGMA_DELTA": 0.4,
+  "DWA_N": 20,
+  "DWA_N_SPEED": 20,
+  "DWA_N_STEER": 25
+ },
+ "criterium": "Afstelcriterium (vooraf vastgelegd): hoogste success rate over S2 en S3 samen, bij gelijkspel\n    de kortste mediane travel time.\n    1. Per gewichtenset: neem van elke planner de beste eigen instelling.\n    2. Kies de gewichtenset met het hoogste gemiddelde van die twee, zodat geen planner voorgaat.\n    3. Binnen die set krijgt elke planner zijn eigen beste instelling.",
+ "ranking": [
+  {
+   "planner": "mppi_cv",
+   "weights": [
+    40.0,
+    20.0,
+    200.0
+   ],
+   "settings": {
+    "lam": 0.3,
+    "sigma": [
+     1.5,
+     0.4
+    ]
+   },
+   "success_rate": 0.925,
+   "median_travel_time": 24.900000000000002
+  },
+  {
+   "planner": "mppi_cv",
+   "weights": [
+    40.0,
+    20.0,
+    200.0
+   ],
+   "settings": {
+    "lam": 0.3,
+    "sigma": [
+     1.0,
+     0.4
+    ]
+   },
+   "success_rate": 0.9,
+   "median_travel_time": 24.3
+  },
+  {
+   "planner": "mppi_cv",
+   "weights": [
+    40.0,
+    10.0,
+    200.0
+   ],
+   "settings": {
+    "lam": 0.3,
+    "sigma": [
+     1.0,
+     0.4
+    ]
+   },
+   "success_rate": 0.875,
+   "median_travel_time": 24.3
+  },
+  {
+   "planner": "mppi_cv",
+   "weights": [
+    40.0,
+    20.0,
+    200.0
+   ],
+   "settings": {
+    "lam": 0.65,
+    "sigma": [
+     1.5,
+     0.4
+    ]
+   },
+   "success_rate": 0.875,
+   "median_travel_time": 24.400000000000002
+  },
+  {
+   "planner": "mppi_cv",
+   "weights": [
+    40.0,
+    10.0,
+    200.0
+   ],
+   "settings": {
+    "lam": 0.65,
+    "sigma": [
+     1.5,
+     0.4
+    ]
+   },
+   "success_rate": 0.85,
+   "median_travel_time": 24.35
+  },
+  {
+   "planner": "dwa_cv",
+   "weights": [
+    40.0,
+    20.0,
+    200.0
+   ],
+   "settings": {
+    "N": 20,
+    "n_speed": 20,
+    "n_steer": 25
+   },
+   "success_rate": 0.85,
+   "median_travel_time": 24.6
+  },
+  {
+   "planner": "mppi_cv",
+   "weights": [
+    40.0,
+    10.0,
+    400.0
+   ],
+   "settings": {
+    "lam": 0.65,
+    "sigma": [
+     1.0,
+     0.4
+    ]
+   },
+   "success_rate": 0.825,
+   "median_travel_time": 23.700000000000003
+  },
+  {
+   "planner": "mppi_cv",
+   "weights": [
+    40.0,
+    10.0,
+    200.0
+   ],
+   "settings": {
+    "lam": 0.65,
+    "sigma": [
+     1.0,
+     0.4
+    ]
+   },
+   "success_rate": 0.825,
+   "median_travel_time": 24.0
+  },
+  {
+   "planner": "mppi_cv",
+   "weights": [
+    40.0,
+    5.0,
+    200.0
+   ],
+   "settings": {
+    "lam": 0.3,
+    "sigma": [
+     1.5,
+     0.4
+    ]
+   },
+   "success_rate": 0.825,
+   "median_travel_time": 24.1
+  },
+  {
+   "planner": "mppi_cv",
+   "weights": [
+    40.0,
+    5.0,
+    200.0
+   ],
+   "settings": {
+    "lam": 0.65,
+    "sigma": [
+     1.0,
+     0.4
+    ]
+   },
+   "success_rate": 0.825,
+   "median_travel_time": 24.1
+  },
+  {
+   "planner": "mppi_cv",
+   "weights": [
+    40.0,
+    10.0,
+    200.0
+   ],
+   "settings": {
+    "lam": 0.3,
+    "sigma": [
+     1.5,
+     0.4
+    ]
+   },
+   "success_rate": 0.825,
+   "median_travel_time": 24.1
+  },
+  {
+   "planner": "mppi_cv",
+   "weights": [
+    40.0,
+    10.0,
+    400.0
+   ],
+   "settings": {
+    "lam": 0.65,
+    "sigma": [
+     1.5,
+     0.4
+    ]
+   },
+   "success_rate": 0.825,
+   "median_travel_time": 24.200000000000003
+  },
+  {
+   "planner": "mppi_cv",
+   "weights": [
+    40.0,
+    10.0,
+    400.0
+   ],
+   "settings": {
+    "lam": 0.3,
+    "sigma": [
+     1.5,
+     0.4
+    ]
+   },
+   "success_rate": 0.825,
+   "median_travel_time": 24.3
+  },
+  {
+   "planner": "mppi_cv",
+   "weights": [
+    40.0,
+    20.0,
+    200.0
+   ],
+   "settings": {
+    "lam": 0.65,
+    "sigma": [
+     1.0,
+     0.4
+    ]
+   },
+   "success_rate": 0.825,
+   "median_travel_time": 24.400000000000002
+  },
+  {
+   "planner": "dwa_cv",
+   "weights": [
+    40.0,
+    20.0,
+    200.0
+   ],
+   "settings": {
+    "N": 20,
+    "n_speed": 10,
+    "n_steer": 50
+   },
+   "success_rate": 0.825,
+   "median_travel_time": 24.6
+  },
+  {
+   "planner": "dwa_cv",
+   "weights": [
+    40.0,
+    20.0,
+    200.0
+   ],
+   "settings": {
+    "N": 15,
+    "n_speed": 20,
+    "n_steer": 25
+   },
+   "success_rate": 0.8,
+   "median_travel_time": 23.55
+  },
+  {
+   "planner": "mppi_cv",
+   "weights": [
+    40.0,
+    10.0,
+    200.0
+   ],
+   "settings": {
+    "lam": 1.3,
+    "sigma": [
+     1.0,
+     0.4
+    ]
+   },
+   "success_rate": 0.775,
+   "median_travel_time": 24.400000000000002
+  },
+  {
+   "planner": "dwa_cv",
+   "weights": [
+    40.0,
+    20.0,
+    200.0
+   ],
+   "settings": {
+    "N": 15,
+    "n_speed": 10,
+    "n_steer": 50
+   },
+   "success_rate": 0.75,
+   "median_travel_time": 23.4
+  },
+  {
+   "planner": "mppi_cv",
+   "weights": [
+    40.0,
+    5.0,
+    200.0
+   ],
+   "settings": {
+    "lam": 0.3,
+    "sigma": [
+     1.0,
+     0.4
+    ]
+   },
+   "success_rate": 0.75,
+   "median_travel_time": 23.6
+  },
+  {
+   "planner": "mppi_cv",
+   "weights": [
+    40.0,
+    10.0,
+    400.0
+   ],
+   "settings": {
+    "lam": 0.3,
+    "sigma": [
+     1.0,
+     0.4
+    ]
+   },
+   "success_rate": 0.75,
+   "median_travel_time": 23.950000000000003
+  },
+  {
+   "planner": "dwa_cv",
+   "weights": [
+    40.0,
+    5.0,
+    200.0
+   ],
+   "settings": {
+    "N": 20,
+    "n_speed": 20,
+    "n_steer": 25
+   },
+   "success_rate": 0.75,
+   "median_travel_time": 24.1
+  },
+  {
+   "planner": "dwa_cv",
+   "weights": [
+    40.0,
+    10.0,
+    200.0
+   ],
+   "settings": {
+    "N": 20,
+    "n_speed": 10,
+    "n_steer": 50
+   },
+   "success_rate": 0.75,
+   "median_travel_time": 24.150000000000002
+  },
+  {
+   "planner": "dwa_cv",
+   "weights": [
+    40.0,
+    10.0,
+    400.0
+   ],
+   "settings": {
+    "N": 20,
+    "n_speed": 10,
+    "n_steer": 50
+   },
+   "success_rate": 0.75,
+   "median_travel_time": 24.35
+  },
+  {
+   "planner": "dwa_cv",
+   "weights": [
+    40.0,
+    10.0,
+    200.0
+   ],
+   "settings": {
+    "N": 20,
+    "n_speed": 20,
+    "n_steer": 25
+   },
+   "success_rate": 0.75,
+   "median_travel_time": 24.400000000000002
+  },
+  {
+   "planner": "dwa_cv",
+   "weights": [
+    40.0,
+    10.0,
+    400.0
+   ],
+   "settings": {
+    "N": 20,
+    "n_speed": 20,
+    "n_steer": 25
+   },
+   "success_rate": 0.725,
+   "median_travel_time": 24.5
+  },
+  {
+   "planner": "mppi_cv",
+   "weights": [
+    40.0,
+    5.0,
+    200.0
+   ],
+   "settings": {
+    "lam": 0.65,
+    "sigma": [
+     1.5,
+     0.4
+    ]
+   },
+   "success_rate": 0.725,
+   "median_travel_time": 24.700000000000003
+  },
+  {
+   "planner": "dwa_cv",
+   "weights": [
+    40.0,
+    10.0,
+    200.0
+   ],
+   "settings": {
+    "N": 15,
+    "n_speed": 10,
+    "n_steer": 50
+   },
+   "success_rate": 0.7,
+   "median_travel_time": 23.150000000000002
+  },
+  {
+   "planner": "dwa_cv",
+   "weights": [
+    40.0,
+    10.0,
+    400.0
+   ],
+   "settings": {
+    "N": 15,
+    "n_speed": 10,
+    "n_steer": 50
+   },
+   "success_rate": 0.7,
+   "median_travel_time": 23.35
+  },
+  {
+   "planner": "dwa_cv",
+   "weights": [
+    40.0,
+    5.0,
+    200.0
+   ],
+   "settings": {
+    "N": 20,
+    "n_speed": 10,
+    "n_steer": 50
+   },
+   "success_rate": 0.7,
+   "median_travel_time": 23.700000000000003
+  },
+  {
+   "planner": "mppi_cv",
+   "weights": [
+    40.0,
+    10.0,
+    400.0
+   ],
+   "settings": {
+    "lam": 1.3,
+    "sigma": [
+     1.5,
+     0.4
+    ]
+   },
+   "success_rate": 0.7,
+   "median_travel_time": 24.550000000000004
+  },
+  {
+   "planner": "mppi_cv",
+   "weights": [
+    40.0,
+    20.0,
+    200.0
+   ],
+   "settings": {
+    "lam": 1.3,
+    "sigma": [
+     1.0,
+     0.4
+    ]
+   },
+   "success_rate": 0.7,
+   "median_travel_time": 24.900000000000002
+  },
+  {
+   "planner": "mppi_cv",
+   "weights": [
+    40.0,
+    20.0,
+    200.0
+   ],
+   "settings": {
+    "lam": 1.3,
+    "sigma": [
+     1.5,
+     0.4
+    ]
+   },
+   "success_rate": 0.7,
+   "median_travel_time": 25.05
+  },
+  {
+   "planner": "dwa_cv",
+   "weights": [
+    40.0,
+    10.0,
+    200.0
+   ],
+   "settings": {
+    "N": 15,
+    "n_speed": 20,
+    "n_steer": 25
+   },
+   "success_rate": 0.675,
+   "median_travel_time": 23.1
+  },
+  {
+   "planner": "dwa_cv",
+   "weights": [
+    40.0,
+    10.0,
+    400.0
+   ],
+   "settings": {
+    "N": 15,
+    "n_speed": 20,
+    "n_steer": 25
+   },
+   "success_rate": 0.675,
+   "median_travel_time": 23.3
+  },
+  {
+   "planner": "mppi_cv",
+   "weights": [
+    40.0,
+    10.0,
+    400.0
+   ],
+   "settings": {
+    "lam": 1.3,
+    "sigma": [
+     1.0,
+     0.4
+    ]
+   },
+   "success_rate": 0.675,
+   "median_travel_time": 24.400000000000002
+  },
+  {
+   "planner": "mppi_cv",
+   "weights": [
+    40.0,
+    5.0,
+    200.0
+   ],
+   "settings": {
+    "lam": 1.3,
+    "sigma": [
+     1.0,
+     0.4
+    ]
+   },
+   "success_rate": 0.65,
+   "median_travel_time": 24.450000000000003
+  },
+  {
+   "planner": "mppi_cv",
+   "weights": [
+    40.0,
+    10.0,
+    200.0
+   ],
+   "settings": {
+    "lam": 1.3,
+    "sigma": [
+     1.5,
+     0.4
+    ]
+   },
+   "success_rate": 0.65,
+   "median_travel_time": 24.55
+  },
+  {
+   "planner": "mppi_cv",
+   "weights": [
+    40.0,
+    5.0,
+    200.0
+   ],
+   "settings": {
+    "lam": 1.3,
+    "sigma": [
+     1.5,
+     0.4
+    ]
+   },
+   "success_rate": 0.65,
+   "median_travel_time": 24.75
+  },
+  {
+   "planner": "dwa_cv",
+   "weights": [
+    40.0,
+    5.0,
+    200.0
+   ],
+   "settings": {
+    "N": 15,
+    "n_speed": 20,
+    "n_steer": 25
+   },
+   "success_rate": 0.625,
+   "median_travel_time": 22.900000000000002
+  },
+  {
+   "planner": "dwa_cv",
+   "weights": [
+    40.0,
+    5.0,
+    200.0
+   ],
+   "settings": {
+    "N": 15,
+    "n_speed": 10,
+    "n_steer": 50
+   },
+   "success_rate": 0.625,
+   "median_travel_time": 23.0
+  },
+  {
+   "planner": "dwa_cv",
+   "weights": [
+    40.0,
+    10.0,
+    200.0
+   ],
+   "settings": {
+    "N": 10,
+    "n_speed": 10,
+    "n_steer": 50
+   },
+   "success_rate": 0.525,
+   "median_travel_time": 22.1
+  },
+  {
+   "planner": "dwa_cv",
+   "weights": [
+    40.0,
+    10.0,
+    200.0
+   ],
+   "settings": {
+    "N": 10,
+    "n_speed": 20,
+    "n_steer": 25
+   },
+   "success_rate": 0.5,
+   "median_travel_time": 21.900000000000002
+  },
+  {
+   "planner": "dwa_cv",
+   "weights": [
+    40.0,
+    5.0,
+    200.0
+   ],
+   "settings": {
+    "N": 10,
+    "n_speed": 10,
+    "n_steer": 50
+   },
+   "success_rate": 0.5,
+   "median_travel_time": 21.950000000000003
+  },
+  {
+   "planner": "dwa_cv",
+   "weights": [
+    40.0,
+    20.0,
+    200.0
+   ],
+   "settings": {
+    "N": 10,
+    "n_speed": 20,
+    "n_steer": 25
+   },
+   "success_rate": 0.475,
+   "median_travel_time": 21.8
+  },
+  {
+   "planner": "dwa_cv",
+   "weights": [
+    40.0,
+    10.0,
+    400.0
+   ],
+   "settings": {
+    "N": 10,
+    "n_speed": 10,
+    "n_steer": 50
+   },
+   "success_rate": 0.475,
+   "median_travel_time": 21.900000000000002
+  },
+  {
+   "planner": "dwa_cv",
+   "weights": [
+    40.0,
+    5.0,
+    200.0
+   ],
+   "settings": {
+    "N": 10,
+    "n_speed": 20,
+    "n_steer": 25
+   },
+   "success_rate": 0.475,
+   "median_travel_time": 22.0
+  },
+  {
+   "planner": "dwa_cv",
+   "weights": [
+    40.0,
+    10.0,
+    400.0
+   ],
+   "settings": {
+    "N": 10,
+    "n_speed": 20,
+    "n_steer": 25
+   },
+   "success_rate": 0.45,
+   "median_travel_time": 21.75
+  },
+  {
+   "planner": "dwa_cv",
+   "weights": [
+    40.0,
+    20.0,
+    200.0
+   ],
+   "settings": {
+    "N": 10,
+    "n_speed": 10,
+    "n_steer": 50
+   },
+   "success_rate": 0.45,
+   "median_travel_time": 22.25
+  }
+ ]
+}

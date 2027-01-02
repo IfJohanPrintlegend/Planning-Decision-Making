@@ -1,0 +1,16 @@
+\begin{table*}[t]
+\centering
+\caption{MPPI-CV versus MPPI-oracle in S3 for each safety margin, equal seeds.}
+\label{tab:e2_oracle_d_safe}
+\begin{tabular}{lllllllllll}
+\toprule
+d\_safe [m] & pairs & MPPI-CV success [\%] & Oracle success [\%] & Oracle gap [pp] & McNemar p (success) & MPPI-CV coll. ped. [\%] & Oracle coll. ped. [\%] & only MPPI-CV collides & only oracle collides & McNemar p (coll. ped.) \\
+\midrule
+0 & 100 & 84 (76-90) & 91 (84-95) & 7.0 & 0.0391 & 6 (3-12) & 2 (1-7) & 5 & 1 & 0.2188 \\
+0.25 & 100 & 91 (84-95) & 95 (89-98) & 4.0 & 0.2188 & 0 (0-4) & 0 (0-4) & 0 & 0 & 1.0000 \\
+0.5 & 100 & 91 (84-95) & 91 (84-95) & 0.0 & 1.0000 & 0 (0-4) & 0 (0-4) & 0 & 0 & 1.0000 \\
+0.75 & 100 & 90 (83-94) & 90 (83-94) & 0.0 & 1.0000 & 0 (0-4) & 0 (0-4) & 0 & 0 & 1.0000 \\
+1 & 100 & 90 (83-94) & 88 (80-93) & -2.0 & 0.7266 & 0 (0-4) & 0 (0-4) & 0 & 0 & 1.0000 \\
+\bottomrule
+\end{tabular}
+\end{table*}

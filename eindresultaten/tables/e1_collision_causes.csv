@@ -1,0 +1,5 @@
+Scenario,MPPI-CV collisions,"prediction, car moving","prediction, car passive","planner or scenario, car moving","planner or scenario, car passive"
+S0,0,0,0,0,0
+S1,0,0,0,0,0
+S2,0,0,0,0,0
+S3,0,0,0,0,0

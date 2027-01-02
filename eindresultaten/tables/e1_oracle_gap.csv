@@ -1,0 +1,5 @@
+Scenario,n,MPPI-CV success [%],Oracle success [%],Oracle gap [pp]
+S0,100,100.0,100.0,0.0
+S1,100,92.0,92.0,0.0
+S2,100,91.0,92.0,1.0
+S3,100,91.0,91.0,0.0
