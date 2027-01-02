@@ -9,7 +9,7 @@ Dit is de vastgestelde scope, per onderdeel met de code. Invullingen die de scop
 | Deel van de vraag | Experiment |
 |---|---|
 | effect van onvoorspelbaarheid | **E1**: S0–S3, MPPI-CV tegen MPPI-oracle (bovengrens) en DWA-CV (ondergrens) |
-| invloed van marge en parameters | **E2**: d_safe, λ, N en K één voor één, in S3 |
+| invloed van marge en parameters | **E2**: d_safe, λ, N en K één voor één, in S3; bij d_safe ook MPPI-oracle |
 
 ## Pipeline
 ```
@@ -56,6 +56,7 @@ vrijwel nul in S2 en zichtbaar in S3. Dat is een verwachting, geen resultaat.
 |---|---|---|
 | E1: 4 scenario's × 3 planners × 100 seeds | `jobs_e1` | 1200 |
 | E2: 4 parameters × 4 waarden × 100 seeds + standaard | `jobs_e2`, `config.E2_VALUES` | 1700, waarvan 100 uit E1 overgenomen |
+| E2-uitbreiding (besluit van Timo, 2 januari): MPPI-oracle bij dezelfde 5 waarden van d_safe | `jobs_e2`, `analyze.analyze_e2_oracle` | 500, waarvan 100 uit E1 overgenomen |
 | Afstellen op seeds 1000–1019, nooit op 0–99 | `jobs_tune`, `choose_best` | 1920 |
 | Rekentijd met 1 worker | `jobs_timing` | 90 |
 

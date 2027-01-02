@@ -141,6 +141,9 @@ Elke run heeft precies één uitkomst. Binnen één regelstap gaat een botsing v
 `e1_collision_causes` zet beide kenmerken tegen elkaar. Let op: na het eerste verschil in voorspelling rijden beide auto's
 anders. De indeling toont wat perfecte kennis oplevert; het is geen bewijs van de oorzaak per botsing.
 
+**Oracle gap per marge** (`e2_oracle_d_safe`): dezelfde vergelijking in S3 bij elke d_safe. De toets op botsingen telt alleen seeds
+waarop precies één van de twee met een voetganger botst. Het zijn vijf toetsen naast elkaar; noem dat bij het bespreken van p-waarden.
+
 **Statistiek** (`statistics_tools.py`). Wilson-interval voor percentages. Exacte McNemar: alleen seeds waarop precies één
 planner slaagt tellen, p = 2·P(Bin(b + c, ½) ≤ min(b, c)). Voor d_min en t_f: 95%-bootstrap-interval (10 000 trekkingen) van de
 mediaan van de verschillen per seed; t_f alleen op seeds waar beide slagen.

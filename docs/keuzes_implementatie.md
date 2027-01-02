@@ -11,6 +11,7 @@ bouwen: lees deze na. Alles staat in `config.py`, tenzij anders vermeld.
 | In S3 verdubbelt elke voetganger precies één keer, vóór het kruispunt, en houdt die snelheid | na het kruispunt heeft verdubbelen weinig effect |
 | Een voetganger die tegen een stilstaande auto loopt telt als botsing, apart gemeld als "passief" | volgt de scope en laat het verschil zien |
 | α = 0; standaard d_safe = 0,5 m, N = 30, K = 500 | precies (11)–(14); middelpunten van E2 |
+| MPPI-oracle draait mee in de d_safe-reeks van E2 (uitbreiding van de scope) | bij d_safe = 0,5 botste MPPI-CV in ontwikkelruns niet; zo zien we bij welke marge voorspelfouten gevaarlijk worden |
 | Haalt de oracle na kort afstellen geen 80% in S2, dan eerst overleg | anders meet E1 vooral de planner |
 
 Uitkomst van die laatste controle (ontwikkelruns, seeds 1020–1049, **geen resultaat voor het verslag**): MPPI-oracle haalde 27 van
@@ -34,7 +35,7 @@ de 30 runs in S2.
 | Gewichten van de kosten worden gezamenlijk afgesteld voor MPPI en DWA | zo blijven de kosten gelijk en telt alleen de methode |
 | λ en Σ kregen nieuwe startwaarden (0,65; 1,5; 0,4), net als w_s en w_d (40; 10) | met de oude waarden en α = 0 bleef de auto staan (8 van 8 S1-runs, seeds 1000–1007) |
 | Rooktest op seeds 2000–2001 | evaluatieseeds blijven ongezien tot de echte runs |
-| E2 neemt de 100 standaardruns over uit E1 | zelfde seeds, zelfde instellingen; gecontroleerd via een hash van `config.py` |
+| E2 neemt de 200 standaardruns (MPPI-CV en oracle) over uit E1 | zelfde seeds, zelfde instellingen; gecontroleerd via een hash van `config.py` |
 | Eén rekenthread per proces | zonder dit werden parallelle runs tientallen keren trager |
 
 ## Gebruikte seeds tijdens het bouwen
@@ -53,4 +54,4 @@ Ontwikkelruns in S3, **geen resultaat voor het verslag**:
 | d_safe = 0,5, verdubbelen in de laatste 2 s | 1020–1039 | 16/20, 0 | 16/20, 0 |
 
 De marge van 0,5 m vangt het verdubbelen dus vrijwel op. De overige mislukkingen zijn timeouts en botsingen met muren of pilaren,
-vooral bij de bocht om de middelste muur, en daar helpt betere voorspelling niet.
+vooral bij de bocht om de middelste muur, en daar helpt betere voorspelling niet. Daarom draait de oracle mee in de d_safe-reeks.

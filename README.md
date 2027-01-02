@@ -1,7 +1,7 @@
 # PDM project – groep 30: MPPI door een parkeergarage met voetgangers
 
 RRT\* plant een pad, MPPI (of de baseline DWA) volgt het en ontwijkt voetgangers, PyBullet voert uit. Deze branch bevat het
-volledige onderzoek: E1 (effect van onvoorspelbaarheid) en E2 (invloed van planner-parameters).
+volledige onderzoek: E1 (effect van onvoorspelbaarheid) en E2 (invloed van planner-parameters, met de oracle bij elke veiligheidsmarge).
 
 ## 1. Installeren
 PyBullet heeft op Linux kant-en-klare pakketten tot en met **Python 3.11**. Met een nieuwere Python moet pip het zelf compileren.
@@ -42,7 +42,7 @@ python run_all.py --experiment analyze
 |---|---|---|---|
 | tune | 1920 | ca. 45 min | ca. 1,5 uur |
 | E1 | 1200 | ca. 25 min | ca. 50 min |
-| E2 | 1700, waarvan 100 uit E1 | ca. 45 min | ca. 1,5 uur |
+| E2 | 2200, waarvan 200 uit E1 | ca. 55 min | ca. 1,75 uur |
 | timing | 90 | – | ca. 5 min |
 
 Runs die stranden duren langer, dus reken op uitloop. De voortgangsbalk toont de geschatte resterende tijd.

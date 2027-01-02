@@ -252,6 +252,8 @@ def figure_boxes(rows, out):
 
 # ---------------------------------------------------------------------------- E2
 def analyze_e2(rows, timing, out):
+    analyze_e2_oracle(rows, out)
+    rows = select(rows, planner="mppi_cv")
     default, table = select(rows, param="default"), []
     timing = [r for r in timing if r["planner"] == "mppi_cv"]
     for name, (label, key, standard) in PARAMS.items():
@@ -271,6 +273,46 @@ def analyze_e2(rows, timing, out):
             table.append(row)
         figure_parameter(name, label, groups, clean, out)
     write_table(out, "e2_overview", table, "E2: influence of planner parameters, MPPI-CV in S3, one parameter at a time.")
+
+
+def analyze_e2_oracle(rows, out):
+    """MPPI-CV tegen MPPI-oracle bij elke veiligheidsmarge: waar worden voorspelfouten gevaarlijk?"""
+    rows = [r for r in rows if r["param"] in ("default", "d_safe")]
+    table = []
+    for d in sorted({r["d_safe"] for r in rows}):
+        pr = pairs(select(rows, d_safe=d), "S3", "mppi_cv", "mppi_oracle")
+        if not pr:
+            continue
+        n = len(pr)
+        b = sum(x["success"] > y["success"] for x, y in pr)
+        c = sum(x["success"] < y["success"] for x, y in pr)
+        hit_cv = sum(x["collision_ped"] > y["collision_ped"] for x, y in pr)
+        hit_oracle = sum(x["collision_ped"] < y["collision_ped"] for x, y in pr)
+        table.append({"d_safe [m]": f"{d:g}", "pairs": n,
+                      "MPPI-CV success [%]": percentage(sum(x["success"] for x, _ in pr), n),
+                      "Oracle success [%]": percentage(sum(y["success"] for _, y in pr), n),
+                      "Oracle gap [pp]": round(100 * (c - b) / n, 1), "McNemar p (success)": f"{mcnemar_exact(b, c):.4f}",
+                      "MPPI-CV coll. ped. [%]": percentage(sum(x["collision_ped"] for x, _ in pr), n),
+                      "Oracle coll. ped. [%]": percentage(sum(y["collision_ped"] for _, y in pr), n),
+                      "only MPPI-CV collides": hit_cv, "only oracle collides": hit_oracle,
+                      "McNemar p (coll. ped.)": f"{mcnemar_exact(hit_cv, hit_oracle):.4f}"})
+    write_table(out, "e2_oracle_d_safe", table, "MPPI-CV versus MPPI-oracle in S3 for each safety margin, equal seeds.")
+    if not table:
+        return
+    fig, axes = plt.subplots(2, 1, figsize=(WIDTH, 3.0), sharex=True)
+    margins = [float(r["d_safe [m]"]) for r in table]
+    for ax, key, text in ((axes[0], "success", "Success [%]"), (axes[1], "collision_ped", "Pedestrian\ncollision [%]")):
+        for pl in ("mppi_cv", "mppi_oracle"):
+            groups = [select(rows, d_safe=d, planner=pl) for d in margins]
+            k, n = [sum(r[key] for r in g) for g in groups], [len(g) for g in groups]
+            ci = 100 * np.array([wilson(a, b) for a, b in zip(k, n)])
+            ax.plot(margins, 100 * np.array(k) / n, "o-", ms=3.5, color=PLANNERS[pl][1], label=PLANNERS[pl][0])
+            ax.fill_between(margins, ci[:, 0], ci[:, 1], color=PLANNERS[pl][1], alpha=0.13, lw=0)
+        ax.set(ylabel=text, ylim=(-3, 103) if key == "success" else (0, None))
+    axes[0].legend(ncol=2, loc="lower center", bbox_to_anchor=(0.5, 1.0))
+    axes[1].set(xlabel=PARAMS["d_safe"][0], xticks=margins)
+    fig.align_ylabels(axes)
+    save(fig, out, "e2_oracle_d_safe")
 
 
 def figure_parameter(name, label, groups, clean, out):

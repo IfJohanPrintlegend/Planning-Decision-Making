@@ -62,6 +62,7 @@ workers, git-commit en of er niet-gecommitte wijzigingen waren.
 | e1_s3_collisions | elke botsing met een voetganger in S3 |
 | worlds | padlengte, RRT\*-tijd en verworpen omgevingen |
 | e2_overview | per parameter en waarde alle metrics, met rekentijd uit `timing/` als die er is |
+| e2_oracle_d_safe | MPPI-CV tegen MPPI-oracle per veiligheidsmarge: success, botsingen, oracle gap en McNemar |
 | timing | rekentijd per instelling, 1 worker |
 
 Percentages: waarde (95%-Wilson-interval). Andere metrics: mediaan (interkwartielafstand).
@@ -75,4 +76,5 @@ Percentages: waarde (95%-Wilson-interval). Andere metrics: mediaan (interkwartie
 | e1_s3_time_after_doubling | botsingen in S3 tegen de tijd sinds het verdubbelen |
 | e1_dmin, e1_travel_time, e1_computation_time | boxplots |
 | e2_d_safe, e2_lam, e2_N, e2_K | uitkomsten, d_min, t_f en rekentijd tegen de parameterwaarde |
+| e2_oracle_d_safe | success en botsingen met voetgangers van MPPI-CV en MPPI-oracle tegen d_safe |
 | s3_trajectories | MPPI-CV en DWA op één S3-seed: die met de travel time het dichtst bij de mediaan van MPPI-CV |

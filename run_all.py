@@ -51,7 +51,8 @@ def jobs_e1(seeds):
 
 
 def jobs_e2(seeds):
-    """Standaardinstelling (gelijk aan MPPI-CV in S3 van E1) plus 4 x 4 afwijkende waarden."""
+    """MPPI-CV: standaardinstelling plus 4 x 4 afwijkende waarden. MPPI-oracle: alleen de d_safe-reeks, om te
+    zien bij welke marge voorspelfouten tot botsingen leiden. De standaardruns zijn gelijk aan E1 in S3."""
     defaults = dict(d_safe=C.D_SAFE, lam=C.LAMBDA, N=C.N, K=C.K)
     out = []
     for s in seeds:
@@ -60,6 +61,9 @@ def jobs_e2(seeds):
             if values[len(values) // 2] != defaults[name]:
                 raise ValueError(f"E2_VALUES['{name}'] heeft de standaardwaarde {defaults[name]} niet in het midden")
             out += [job("e2", "S3", "mppi_cv", s, name, v, {name: v}) for v in values if v != defaults[name]]
+        out.append(job("e2", "S3", "mppi_oracle", s))
+        out += [job("e2", "S3", "mppi_oracle", s, "d_safe", v, dict(d_safe=v))
+                for v in C.E2_VALUES["d_safe"] if v != C.D_SAFE]
     return out
 
 
@@ -76,7 +80,7 @@ def jobs_tune(seeds):
 def jobs_timing(seeds):
     """Alle instellingen waarvan de rekentijd in het verslag komt, in S3 (drie voetgangers)."""
     out = [job("timing", "S3", "dwa_cv", s) for s in seeds]
-    return out + [dict(j, experiment="timing") for j in jobs_e2(seeds)]
+    return out + [dict(j, experiment="timing") for j in jobs_e2(seeds) if j["planner"] == "mppi_cv"]
 
 
 # ---------------------------------------------------------------------------- een run
@@ -217,10 +221,10 @@ def execute(experiment, jobs, folder, workers, fresh=False, reuse=None):
     if reuse and os.path.exists(os.path.join(reuse, "meta.json")):
         with open(os.path.join(reuse, "meta.json")) as f:
             same = json.load(f)["config_hash"] == config_hash("e1")
-        e1 = {(r["seed"]): r for r in read_rows(reuse) if same and r["scenario"] == "S3" and r["planner"] == "mppi_cv"}
-        copied = [j for j in todo if j["param"] == "default" and str(j["seed"]) in e1]
+        e1 = {(r["planner"], r["seed"]): r for r in read_rows(reuse) if same and r["scenario"] == "S3"}
+        copied = [j for j in todo if j["param"] == "default" and (j["planner"], str(j["seed"])) in e1]
         for j in copied:
-            writer.writerow(dict(e1[str(j["seed"])], experiment="e2"))
+            writer.writerow(dict(e1[j["planner"], str(j["seed"])], experiment="e2"))
         todo = [j for j in todo if j not in copied]
         print(f"  {len(copied)} standaardruns overgenomen uit E1")
 

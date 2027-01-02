@@ -56,7 +56,8 @@ def test_oracle_gelijk_aan_cv_zonder_voetgangers(monkeypatch):
 
 
 def test_aantal_runs_klopt_met_de_scope():
-    assert len(run_all.jobs_e1(range(100))) == 1200 and len(run_all.jobs_e2(range(100))) == 1700
+    assert len(run_all.jobs_e1(range(100))) == 1200 and len(run_all.jobs_e2(range(100))) == 2200
+    assert sum(j["planner"] == "mppi_cv" for j in run_all.jobs_e2(range(100))) == 1700
     keys = [run_all.key_of(j) for j in run_all.jobs_e2(range(3)) + run_all.jobs_e1(range(3))]
     assert len(set(keys)) == len(keys)
     tune = run_all.jobs_tune(C.TUNE_SEEDS)
@@ -124,7 +125,21 @@ def test_e2_neemt_standaardrun_uit_e1_over(tmp_path, fast):
     run_all.execute("e1", run_all.jobs_e1(range(1)), str(tmp_path / "e1"), 1)
     started.clear()
     run_all.execute("e2", run_all.jobs_e2(range(1)), str(tmp_path / "e2"), 1, reuse=str(tmp_path / "e1"))
-    assert len(started) == 16 and len(rows(str(tmp_path / "e2"))) == 17
+    assert len(started) == 20 and len(rows(str(tmp_path / "e2"))) == 22       # 2 standaardruns hergebruikt
+
+
+def test_oracle_gap_per_marge(tmp_path):
+    from analyze import analyze_e2_oracle
+    base = dict(scenario="S3", param="d_safe", d_safe=0.25)
+    data = [dict(base, planner=pl, seed=s, success=int(not hit), collision_ped=int(hit))
+            for pl, hits in (("mppi_cv", (1, 1, 1, 0)), ("mppi_oracle", (0, 0, 1, 0))) for s, hit in enumerate(hits)]
+    data += [dict(r, param="lam", success=0) for r in data]                    # hoort niet mee te tellen
+    analyze_e2_oracle(data, str(tmp_path))
+    with open(tmp_path / "tables" / "e2_oracle_d_safe.csv") as f:
+        (r,) = csv.DictReader(f)
+    assert r["pairs"] == "4" and r["Oracle gap [pp]"] == "50.0"
+    assert (r["only MPPI-CV collides"], r["only oracle collides"], r["McNemar p (coll. ped.)"]) == ("2", "0", "0.5000")
+    assert (tmp_path / "figures" / "e2_oracle_d_safe.pdf").exists()
 
 
 def test_afstelcriterium():
