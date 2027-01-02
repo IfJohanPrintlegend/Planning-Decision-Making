@@ -21,11 +21,11 @@ from dynamics import rollout
 class DWA:
     name = "dwa"
 
-    def __init__(self, seed=0, N=C.DWA_N, n_speed=C.DWA_N_SPEED, n_steer=C.DWA_N_STEER, d_safe=C.D_SAFE):
+    def __init__(self, obstacles, seed=0, N=C.DWA_N, n_speed=C.DWA_N_SPEED, n_steer=C.DWA_N_STEER, d_safe=C.D_SAFE):
         # seed wordt niet gebruikt (deterministisch), maar houdt de aanroep gelijk aan MPPI
         self.N, self.n_speed, self.n_steer = N, n_speed, n_steer
         self.K = n_speed * n_steer
-        self.cost = TrajectoryCost(d_safe)
+        self.cost = TrajectoryCost(obstacles, d_safe)
         self.s = 0.0
         self.last = {}
 
@@ -44,11 +44,11 @@ class DWA:
         return U
 
     def plan(self, observation, path):
-        state, ped_prediction = observation
+        state, predictions = observation
         self.s = float(path.project(state[:2], self.s, ahead=0.5)[0])
         U = self.candidates(float(np.clip(state[3], 0.0, C.V_MAX)))
         X = rollout(state, U)
-        S = self.cost(X, path, self.s, ped_prediction)
+        S = self.cost(X, path, self.s, predictions)
         best = int(np.argmin(S))
         self.last = dict(samples=X, weights=None, plan=X[best])
         return U[best, 0].copy()

@@ -11,7 +11,12 @@ Posities in de garage staan als FRACTIE (0..1) van de garagegrootte:
 (0.5, 0.5) is het midden, (1, 1) de hoek rechtsboven. Zo schaalt alles mee
 als je GARAGE_SIZE verandert.
 """
-import numpy as np
+import os
+# Eén rekenthread per proces. Zonder dit vechten parallelle runs om de processor en worden ze
+# tientallen keren trager. Moet vóór de eerste import van numpy gebeuren.
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_v, "1")
+import numpy as np                                                                # noqa: E402
 
 # =============================================================================
 # 1. TIJD
@@ -56,14 +61,11 @@ WALLS_FRAC = [
 ]
 WALLS = [tuple(v * _F for v in w) for w in WALLS_FRAC]       # zelfde muren in meters (niet aanpassen)
 
-# Pilaren (statische obstakels): middelpunt (x, y) in fracties
-PILLARS_FRAC = [
-    (0.30, 0.77),                 # bovenste strook
-    (0.47, 0.335),                # bij het einde van de muur links-midden
-    (0.86, 0.155),                # rechtsonder
-]
-PILLARS = np.array(PILLARS_FRAC) * _F                        # in meters (niet aanpassen)
+# Pilaren (S1-S3): allemaal per seed op een willekeurige plek, zie world.py
+N_PILLARS = 5                     # [-] aantal pilaren
 PILLAR_RADIUS = 0.2               # [m] straal van elke pilaar
+PILLAR_GAP = 0.5                  # [m] minimale vrije ruimte pilaar-muur en pilaar-pilaar
+PILLAR_FREE_START = 1.0           # [m] vrije ruimte tussen de start of het doel en de rand van een pilaar
 
 # Start en doel van de auto
 START = np.array([0.07 * _F, 0.08 * _F, np.pi / 2])   # (x [m], y [m], theta [rad]); pi/2 = wijst omhoog
@@ -71,69 +73,61 @@ GOAL = np.array([0.93, 0.93]) * _F                     # middelpunt doelgebied [
 GOAL_TOL = 0.35                                        # [m] auto is 'aangekomen' binnen deze straal
 
 # =============================================================================
-# 4. REFERENTIEPAD VAN DE AUTO  (stap 2: wordt straks door MPPI gevolgd)
+# 4. GLOBAAL PAD  (RRT*, zie rrt_star.py en reference_path.py)
 # =============================================================================
-# Waypoints (x, y) in fracties, van start naar doel. Grijze stippellijn in de plot.
-# Route aanpassen = punten verschuiven/toevoegen. Check met: python plots.py
-REF_WAYPOINTS_FRAC = [
-    (0.07, 0.08), (0.09, 0.26), (0.17, 0.32),               # startvak uit, naar rechts
-    (0.33, 0.31), (0.40, 0.22), (0.55, 0.22),               # onder de middelste pilaar door
-    (0.65, 0.30), (0.70, 0.45), (0.62, 0.55),               # omhoog het middengebied in (kruist voetganger)
-    (0.35, 0.55), (0.14, 0.56),                             # naar links door het middengebied
-    (0.09, 0.66), (0.13, 0.79), (0.24, 0.85),               # links omhoog naar de bovenste strook
-    (0.50, 0.85), (0.66, 0.82), (0.80, 0.89), (0.93, 0.93), # naar rechts naar het doel
-]
-REF_WAYPOINTS = np.array(REF_WAYPOINTS_FRAC) * _F            # in meters (niet aanpassen)
-
-PATH_SMOOTHING = 3       # [-] aantal keer hoeken afsnijden (Chaikin); 0 = scherpe hoeken
-PATH_DS = 0.05           # [m] afstand tussen punten op het gladde pad
+RRT_ITERATIONS = 1500    # [-]  aantal samples per boom
+RRT_STEP = 0.6           # [m]  maximale lengte van een nieuwe tak
+RRT_RADIUS = 0.9         # [m]  straal waarbinnen ouders en herbedrading worden gezocht
+RRT_GOAL_BIAS = 0.05     # [-]  kans dat het doel als sample wordt gekozen
+RRT_INFLATION = 0.25     # [m]  obstakels opgeblazen: halve autobreedte (0.147) + ca. 0.10 marge
+SHORTCUT_TRIES = 300     # [-]  aantal pogingen om een stuk pad recht te trekken
+PATH_RMIN = 0.75         # [m]  kleinste bochtstraal waarnaar het gladstrijken streeft (auto kan 0.595)
+PATH_MARGIN = 0.10       # [m]  gewenste ruimte tussen de auto op het pad en muren/pilaren
+SMOOTH_CURVATURE = 6.0   # [m]  gewicht op te krappe bochten bij het gladstrijken
+SMOOTH_CHANGE = 0.6      # [m]  gewicht op verandering van kromming (voorkomt slingeren)
+PATH_RMIN_OK = 0.60      # [m]  pad afgekeurd (omgeving opnieuw trekken) als een bocht krapper is,
+PATH_MARGIN_OK = 0.03    # [m]  of als de auto op het pad dichter bij een obstakel komt
+PATH_DS = 0.05           # [m]  afstand tussen punten op het uiteindelijke pad
+MAX_REDRAWS = 50         # [-]  daarna een foutmelding
+SEED_REDRAW = 10000      # [-]  poging k gebruikt seed + k * SEED_REDRAW
 
 # =============================================================================
-# 5. VOETGANGER
+# 5. VOETGANGERS  (S2 en S3, zie pedestrian.py)
 # =============================================================================
-# Loopt over een rechte lijn van PED_START naar PED_END (stippellijn in Fig. 1).
-PED_START = np.array([0.30, 0.03]) * _F      # beginpunt (fracties -> meters)
-PED_END = np.array([0.97, 0.69]) * _F        # eindpunt
-PED_SPEED = 0.5                              # [m/s] standaard loopsnelheid (rapport: 0.5-1.0)
-PED_SPEEDS = (0.5, 1.0)                      # [m/s] nominale snelheden in de experimenten (rapport)
-PED_RADIUS = 0.2                             # [m]   straal van de voetganger (cilinder)
-
-# Randomisatie (alles wordt per seed getrokken in pedestrian.make_scenario)
-PED_SPEED_SPREAD = 0.1        # [-]  snelheid = nominaal * U(1 - spread, 1 + spread)
-PED_START_RANGE = (0.3, 0.7)  # [m]  startpunt ligt U(...) voorbij PED_START (0.3 = net vrij van het muurtje)
-PED_END_GAP = 0.4             # [m]  stopt zover voor PED_END, anders staat hij half in de muur
-PED_LATERAL_SPREAD = 0.25     # [m]  de hele looplijn schuift U(-spread, spread) opzij
-PED_MEET_TIME = 8.4           # [s]  moment waarop een ongehinderde auto het kruispunt bereikt
-PED_MEET_SPREAD = 0.75        # [s]  de voetganger is daar op PED_MEET_TIME + U(-spread, spread)
-PED_MEET_S = 4.30             # [m]  afstand van PED_START tot het kruispunt met het autopad
-PED_SWITCH_WINDOW = (0.0, 1.5)  # [s] gedrag verandert U(...) seconden voor aankomst op het kruispunt
-PED_ACC_FACTOR = 1.5          # [-]  S4: eindsnelheid / beginsnelheid
-PED_ACC_TIME = 1.0            # [s]  S4: duur van het versnellen
-PED_PAUSE = (0.5, 2.0)        # [s]  S5: duur van de aarzeling voordat de voetganger verder loopt
-
-# Meetruis op de voetganger (standaard uit; aan met --noise). De oracle heeft hier geen last van.
-NOISE_POS = 0.05              # [m]    standaardafwijking per as
-NOISE_VEL = 0.15              # [m/s]  standaardafwijking per as
+N_PEDS = 3                    # [-]   aantal voetgangers
+PED_RADIUS = 0.15             # [m]   straal (cilinder)
+PED_SPEED = (0.2, 0.4)        # [m/s] loopsnelheid, uniform per voetganger
+PED_ANGLE = (50.0, 130.0)     # [deg] hoek tussen looplijn en pad, uniform (90 = recht oversteken)
+PED_SPACING = 4.0             # [m]   minimale afstand langs het pad tussen kruispunten
+PED_S_START = 2.5             # [m]   eerste kruispunt minstens zover na de start
+PED_S_END = 1.5               # [m]   laatste kruispunt minstens zover voor het doel
+PED_LEAD = 5.0                # [s]   zo lang is een voetganger al zichtbaar voordat hij kruist
+PED_AFTER = 0.4               # [m]   zover loopt hij minstens door na het kruispunt
+PED_WALL_GAP = 0.02           # [m]   vrije ruimte tussen de voetganger en muren/pilaren op zijn lijn
+PED_SINGLE_GAP = 0.5          # [m]   looplijn blijft zover van de rest van het pad: een ontmoeting per persoon
+PED_MEET_SPEED = 0.8          # [m/s] tempo waarmee de aankomst van de auto wordt geschat
+PED_MEET_DELAY = 0.5          # [s]   extra tijd door optrekken vanuit stilstand
+PED_MEET_SPREAD = 1.0         # [s]   willekeurige verschuiving U(-spread, spread)
+PED_FACTOR = 2.0              # [-]   S3: snelheid na / voor het verdubbelen
 
 # =============================================================================
 # 6. KOSTENFUNCTIE  (gedeeld door MPPI en DWA, zie costs.py en docs/)
 # =============================================================================
-W_PROGRESS = 20.0        # [1/m]   beloning per meter vooruitgang langs het pad
-W_LATERAL = 1.0          # [1/m^2] straf op dwarsafwijking e_lat^2
-W_PED = 200.0            # [1/m^2] straf op binnendringen van de veiligheidsmarge
+W_PROGRESS = 20.0        # [1/m]   w_s: beloning per meter vooruitgang langs het pad
+W_LATERAL = 1.0          # [1/m^2] w_d: straf op dwarsafwijking e_lat^2
+W_PED = 200.0            # [1/m^2] w_p: straf op binnendringen van de veiligheidsmarge
 C_COLL = 1000.0          # [-]     straf per tijdstap in botsing
-D_SAFE = 0.3             # [m]     veiligheidsmarge rond de voetganger (experiment E3)
+D_SAFE = 0.5             # [m]     veiligheidsmarge rond voetgangers (E2)
 STATIC_MARGIN = 0.03     # [m]     extra ruimte tot muren/pilaren (modelfout + rasterfout)
 N_CIRCLES = 3            # [-]     aantal cirkels waarmee de planner de auto benadert
 
 # =============================================================================
 # 7. PLANNERS
 # =============================================================================
-K = 500                  # [-] aantal gesamplede inputreeksen per stap (meer = beter, maar trager)
-N = 25                   # [-] horizon in stappen (N * DT = 2.5 s vooruit kijken)
-LAMBDA = 2.0             # [-] temperatuur: klein = kies vooral de allerbeste rollout,
-                         #     groot = middel over veel rollouts (gladder, minder scherp)
-ALPHA = 0.98             # [-] 0 = basisverdeling P rond u = 0, 1 = P rond het huidige plan (Williams: gamma = lambda (1 - alpha))
+K = 500                  # [-] aantal gesamplede inputreeksen per stap (E2)
+N = 30                   # [-] horizon in stappen (N * DT = 3 s vooruit kijken) (E2)
+LAMBDA = 2.0             # [-] temperatuur: klein = kies vooral de allerbeste rollout (E2)
+ALPHA = 0.0              # [-] 0 = basisverdeling P rond u = 0, precies vgl. 11-14 van het rapport
 SIGMA_A = 1.2            # [m/s^2] standaardafwijking ruis op a     (Sigma = diag(sigma^2))
 SIGMA_DELTA = 0.25       # [rad]   standaardafwijking ruis op delta
 
@@ -142,6 +136,7 @@ DWA_N_STEER = 50         # [-] DWA: aantal stuurhoeken           net zoveel als 
 DWA_N = 15               # [-] DWA: horizon in stappen
 
 # =============================================================================
-# 8. EVALUATIE  (blijft gelijk, ook als D_SAFE van de planner verandert)
+# 8. EVALUATIE  (blijft gelijk, ook als planner-instellingen veranderen)
 # =============================================================================
-D_EVAL = 0.2             # [m] vrije afstand auto-voetganger waaronder we een 'margin violation' tellen
+V_PASSIVE = 0.05         # [m/s] rijdt de auto langzamer dan dit bij contact, dan heet de botsing 'passief'
+ENCOUNTER_DIST = 1.0     # [m]   binnen deze vrije afstand telt een voetganger als 'ontmoet'

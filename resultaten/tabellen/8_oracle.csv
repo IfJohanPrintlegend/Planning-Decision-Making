@@ -1,5 +1,0 @@
-﻿d_safe [m],voorspelling,runs,succes,botsing voetganger (95%-interval),botsing muur,timeout,min. afstand mediaan [m],reistijd mediaan [s],botsingen na omslag
-0.0,constante snelheid,100,91.0%,8.0% (4.1-15.0),0.0%,1.0%,0.10,20.90,7
-0.0,echte toekomst (oracle),100,99.0%,1.0% (0.2-5.4),0.0%,0.0%,0.09,20.90,0
-0.3,constante snelheid,100,97.0%,3.0% (1.0-8.5),0.0%,0.0%,0.31,23.40,3
-0.3,echte toekomst (oracle),100,100.0%,0.0% (0.0-3.7),0.0%,0.0%,0.28,23.95,0

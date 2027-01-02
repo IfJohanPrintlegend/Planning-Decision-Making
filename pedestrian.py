@@ -1,98 +1,134 @@
 """
-pedestrian.py -- DE VOETGANGER
-==============================
-  make_scenario(...)  : trekt per seed een vast, herhaalbaar scenario (gelijk voor elke planner)
-  Pedestrian          : loopt het scenario af en verandert op tijd t_switch van gedrag
-  predict_constant_velocity : wat de normale planner denkt dat er gebeurt
-  Pedestrian.true_future    : wat er echt gebeurt (ALLEEN voor de oracle)
+pedestrian.py -- DE VOETGANGERS EN DE PREDICTORS
+================================================
+  draw_pedestrians(...)   : trekt per seed 3 voetgangers die het RRT*-pad kruisen
+  Pedestrian              : de echte baan van één voetganger (S2: constante snelheid, S3: verdubbelt)
+  ConstantVelocity        : predictor die alleen de huidige positie en snelheid kent
+  Oracle                  : predictor die de echte toekomst kent (alleen voor de analyse)
 
-Gedrag:  S0 geen voetganger, S1 loopt door, S2 stopt, S3 keert om, S4 versnelt,
-         S5 aarzelt (stopt even en loopt dan verder).
-De voetganger reageert niet op de auto (aanname 4 van het rapport).
+Een voetganger verschijnt lopend aan het begin van zijn lijn en is weg aan het eind ervan. Hij staat
+dus nooit stil: dat zou de constant-velocity-voorspelling ook in S2 fout maken.
+Voetgangers reageren niet op de auto.
 """
 from dataclasses import dataclass
 import numpy as np
 import config as C
 
-BEHAVIOURS = {"S0": "none", "S1": "continue", "S2": "stop", "S3": "reverse", "S4": "accelerate",
-              "S5": "hesitate"}
-_LINE = C.PED_END - C.PED_START
-DIRECTION = _LINE / np.linalg.norm(_LINE)
-LINE_LENGTH = float(np.linalg.norm(_LINE)) - C.PED_END_GAP
-
 
 @dataclass(frozen=True)
-class Scenario:
-    behaviour: str          # "S0" .. "S5"
-    seed: int
-    nominal_speed: float    # [m/s] 0.5 of 1.0
-    speed: float            # [m/s] getrokken loopsnelheid
-    s_start: float          # [m]   startpunt langs de looplijn
-    lateral: float          # [m]   zijwaartse verschuiving van de looplijn
-    t_start: float          # [s]   tot dit moment staat de voetganger stil
-    t_switch: float         # [s]   moment van gedragsverandering
-    pause: float            # [s]   S5: hoe lang de voetganger blijft staan
-
-
-def make_scenario(behaviour, seed, nominal_speed=C.PED_SPEED):
-    """Hangt alleen af van (seed, snelheid). S1-S5 met dezelfde seed zijn dus identiek tot
-    t_switch, en elke planner krijgt exact hetzelfde scenario."""
-    rng = np.random.default_rng([seed, int(round(nominal_speed * 1000))])
-    speed = nominal_speed * rng.uniform(1 - C.PED_SPEED_SPREAD, 1 + C.PED_SPEED_SPREAD)
-    s_start = rng.uniform(*C.PED_START_RANGE)
-    lateral = rng.uniform(-C.PED_LATERAL_SPREAD, C.PED_LATERAL_SPREAD)
-    t_meet = C.PED_MEET_TIME + rng.uniform(-C.PED_MEET_SPREAD, C.PED_MEET_SPREAD)
-    t_start = max(0.0, t_meet - (C.PED_MEET_S - s_start) / speed)
-    t_switch = max(t_start, t_meet - rng.uniform(*C.PED_SWITCH_WINDOW))
-    pause = rng.uniform(*C.PED_PAUSE)
-    return Scenario(behaviour, seed, nominal_speed, speed, s_start, lateral, t_start, t_switch, pause)
-
-
 class Pedestrian:
-    def __init__(self, scenario):
-        self.scenario = scenario
-        sc, n = scenario, int(round(C.T_MAX / C.DT)) + 200      # ruim genoeg voor de oracle-horizon
-        s = np.empty(n + 1)
-        s[0] = sc.s_start
-        for i in range(n):
-            s[i + 1] = np.clip(s[i] + self._speed((i + 0.5) * C.DT) * C.DT, sc.s_start, LINE_LENGTH)
-        normal = np.array([-DIRECTION[1], DIRECTION[0]])
-        self._track = C.PED_START + s[:, None] * DIRECTION + sc.lateral * normal
-        self._i = 0
-
-    def _speed(self, t):
-        """Snelheid langs de looplijn [m/s] op tijd t."""
-        sc = self.scenario
-        if t < sc.t_start:
-            return 0.0
-        if t < sc.t_switch or sc.behaviour == "S1":
-            return sc.speed
-        if sc.behaviour == "S2":
-            return 0.0
-        if sc.behaviour == "S3":
-            return -sc.speed
-        if sc.behaviour == "S5":
-            return 0.0 if t < sc.t_switch + sc.pause else sc.speed
-        ramp = min((t - sc.t_switch) / C.PED_ACC_TIME, 1.0)          # S4
-        return sc.speed * (1 + (C.PED_ACC_FACTOR - 1) * ramp)
+    s_cross: float          # [m]   plaats van het kruispunt langs het referentiepad
+    cross: tuple            # [m]   kruispunt (x, y)
+    direction: tuple        # [-]   looprichting (eenheidsvector)
+    speed: float            # [m/s] loopsnelheid (voor het verdubbelen)
+    before: float           # [m]   afstand van beginpunt tot kruispunt
+    after: float            # [m]   afstand van kruispunt tot eindpunt
+    t_meet: float           # [s]   aankomst op het kruispunt zonder verdubbeling
+    t_switch: float         # [s]   moment van verdubbelen (alleen gebruikt in S3)
 
     @property
-    def pos(self):
-        return self._track[self._i].copy()
+    def t_start(self):
+        return self.t_meet - self.before / self.speed
 
-    @property
-    def vel(self):
-        """Gemeten snelheid: verplaatsing in de afgelopen regelstap (dus geen kennis vooraf)."""
-        return (self._track[self._i] - self._track[max(self._i - 1, 0)]) / C.DT
+    def state(self, t, doubling):
+        """(positie, snelheid) op tijden t (array); NaN als de voetganger er niet is."""
+        t = np.asarray(t, float)
+        walked = self.speed * (t - self.t_start)
+        speed = np.full(t.shape, self.speed)
+        if doubling:
+            extra = (C.PED_FACTOR - 1) * self.speed
+            walked = walked + extra * np.maximum(t - self.t_switch, 0)
+            speed = speed + extra * (t >= self.t_switch)
+        d = np.asarray(self.direction)
+        pos = np.asarray(self.cross) + (walked - self.before)[..., None] * d
+        gone = (walked < -1e-9) | (walked > self.before + self.after)
+        pos[gone] = np.nan
+        return pos, np.where(gone, np.nan, speed)[..., None] * d
 
-    def update(self):
-        self._i += 1
 
-    def true_future(self, N):
-        """Echte posities op de volgende N stappen. Alleen voor de oracle-planner."""
-        return self._track[self._i + 1:self._i + 1 + N].copy()
+def _free_length(obstacles, path, s_cross, x, directions):
+    """Hoe ver kan een voetganger vanaf x lopen zonder een muur of pilaar te raken of bij een ander
+    deel van het pad te komen? directions: (M, 2), geeft (M,) in meters."""
+    r = np.arange(0.0, 6.0, 0.05)
+    line = x + r[:, None] * directions[:, None]
+    ok = obstacles.distance(line) > C.PED_RADIUS + C.PED_WALL_GAP
+    other = path.xy[np.abs(path.s - s_cross) > 2 * C.PED_SINGLE_GAP][::3]
+    d2 = (line ** 2).sum(-1)[..., None] - 2 * line @ other.T + (other ** 2).sum(1)
+    ok &= d2.min(-1) > C.PED_SINGLE_GAP ** 2
+    return np.where(ok.all(1), r[-1], r[np.argmin(ok, axis=1)] - 0.05)
 
 
-def predict_constant_velocity(pos, vel, N, dt=C.DT):
-    """p_hat(t) = p(t0) + t * dt * v(t0), t = 1..N  (vgl. 10 van het rapport)."""
-    return pos + np.arange(1, N + 1)[:, None] * dt * vel
+def crossing_lines(obstacles, path, rng, ds=0.2, n_angles=16):
+    """Alle mogelijke looplijnen: rijen (s, x, y, dx, dy, before, after), op een raster met een
+    willekeurige verschuiving langs het pad en in de hoek."""
+    lo, hi = C.PED_ANGLE
+    rows = []
+    for s_cross in np.arange(C.PED_S_START + rng.uniform(0, ds), path.length - C.PED_S_END, ds):
+        i = min(int(np.searchsorted(path.s, s_cross)), len(path.s) - 1)
+        angles = np.deg2rad(lo + (hi - lo) * (np.arange(n_angles) + rng.uniform()) / n_angles)
+        angles = np.arctan2(*path.tangent[i][::-1]) + np.r_[angles, -angles]      # van links en van rechts
+        d = np.column_stack([np.cos(angles), np.sin(angles)])
+        before = _free_length(obstacles, path, path.s[i], path.xy[i], -d)
+        after = _free_length(obstacles, path, path.s[i], path.xy[i], d)
+        rows.append(np.column_stack([np.full(len(d), path.s[i]), np.tile(path.xy[i], (len(d), 1)), d, before, after]))
+    return np.vstack(rows)
+
+
+def draw_pedestrians(obstacles, path, rng, tries=2000):
+    """Trek N_PEDS voetgangers, of None als dat op dit pad niet lukt (dan: nieuwe omgeving)."""
+    n = C.N_PEDS
+    speeds = rng.uniform(*C.PED_SPEED, n)        # eerst, zodat de plek de snelheid niet beïnvloedt
+    shifts = rng.uniform(-C.PED_MEET_SPREAD, C.PED_MEET_SPREAD, n)
+    fractions = rng.uniform(0, 1, n)
+    lines = crossing_lines(obstacles, path, rng)
+    usable = []
+    for v, shift in zip(speeds, shifts):
+        t_meet = lines[:, 0] / C.PED_MEET_SPEED + C.PED_MEET_DELAY + shift
+        usable.append(lines[(lines[:, 5] >= v * np.minimum(C.PED_LEAD, t_meet)) & (lines[:, 6] >= C.PED_AFTER)])
+    if min(map(len, usable)) == 0:
+        return None
+    for _ in range(tries):
+        # kies eerst een plek langs het pad en dan een hoek: anders winnen plekken met veel hoeken
+        chosen = []
+        for table in usable:
+            places = np.unique(table[:, 0])
+            here = table[table[:, 0] == places[rng.integers(len(places))]]
+            chosen.append(here[rng.integers(len(here))])
+        if np.diff(np.sort([c[0] for c in chosen])).min() < C.PED_SPACING:
+            continue
+        peds = []
+        for (s, x, y, dx, dy, before, after), v, shift, f in zip(chosen, speeds, shifts, fractions):
+            t_meet = s / C.PED_MEET_SPEED + C.PED_MEET_DELAY + shift
+            before = min(before, v * t_meet)                 # verschijnt nooit voor t = 0
+            # verdubbelen: uniform tussen verschijnen en kruispunt
+            peds.append(Pedestrian(float(s), (float(x), float(y)), (float(dx), float(dy)), float(v),
+                                   float(before), float(after), float(t_meet), float(t_meet - f * before / v)))
+        return sorted(peds, key=lambda q: q.s_cross)
+    return None
+
+
+class Crowd:
+    """Alle voetgangers van een run, vooraf uitgerekend op elke regelstap."""
+
+    def __init__(self, pedestrians, doubling, steps):
+        t = np.arange(steps + 1) * C.DT
+        states = [q.state(t, doubling) for q in pedestrians]
+        self.pos = np.array([a for a, _ in states]).reshape(len(states), steps + 1, 2)
+        self.vel = np.array([b for _, b in states]).reshape(len(states), steps + 1, 2)
+
+
+class ConstantVelocity:
+    """p_hat(t) = p(t0) + t * DT * v(t0), t = 1..N  (vgl. 10). Ziet alleen stap k."""
+    name = "cv"
+
+    def predict(self, crowd, k, N):
+        t = np.arange(1, N + 1)[None, :, None] * C.DT
+        return crowd.pos[:, k, None] + t * crowd.vel[:, k, None]
+
+
+class Oracle:
+    """De echte posities op stap k+1 .. k+N, inclusief verdubbelen, verschijnen en verdwijnen."""
+    name = "oracle"
+
+    def predict(self, crowd, k, N):
+        return crowd.pos[:, k + 1:k + 1 + N]
