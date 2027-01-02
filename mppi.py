@@ -12,8 +12,8 @@ Per regelstap:
 De correctie in stap 3 is de verhouding p(V)/q(V|U) uit vgl. 12, op een constante na die voor
 alle rollouts gelijk is en dus in het normaliseren wegvalt. gamma = lambda (1 - ALPHA), met ALPHA = 0.
 """
+import config as C              # eerst: zet het aantal rekenthreads
 import numpy as np
-import config as C
 from costs import TrajectoryCost
 from dynamics import rollout
 

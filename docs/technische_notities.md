@@ -1,197 +1,155 @@
 # Technische notities
 
-Uitleg bij de code, bedoeld om zelf het rapport mee te schrijven en te verdedigen. Geen rapporttekst.
+Uitleg bij de code, bedoeld om zelf het verslag mee te schrijven en te verdedigen. Dit is geen verslagtekst.
+Waarden komen uit `config.py`. **Waarden met een \* zijn startwaarden**: die legt de groep vast na het afstellen (§10).
+Nummers als (8) verwijzen naar de vergelijkingen in het preliminary report.
 
-## 1. Voertuigmodel
-Toestand x = (x, y, θ, v), input u = (a, δ), referentiepunt = midden achteras.
-ẋ = v cos θ, ẏ = v sin θ, θ̇ = v tan(δ)/L, v̇ = a. Discreet: forward Euler met Δt = 0,1 s.
+## 1. Voertuigmodel: vgl. (1)–(4), (6) — `dynamics.py`
+Toestand x = (x, y, θ, v), input u = (a, δ), referentiepunt is het midden van de achteras.
+ẋ = v cos θ, ẏ = v sin θ, θ̇ = v tan(δ)/L, v̇ = a. Discreet: F(x, u) = x + Δt·f(x, u) (forward Euler).
 
 | Symbool | Betekenis | Waarde |
 |---|---|---|
+| Δt | regelstap | 0,1 s |
 | L | wielbasis | 0,325 m |
-| δ_max | grootste stuurhoek | 0,5 rad |
-| v | snelheid | 0 – 0,8 m/s |
+| δ, δ_max | stuurhoek, grens | \|δ\| ≤ 0,5 rad |
+| v, v_max | snelheid, grens | 0 – 0,8 m/s (niet achteruit) |
 | a | versnelling | −2,0 – 1,0 m/s² |
-| R_min = L/tan δ_max | kleinste draaicirkel | 0,595 m |
+| R_min = L/tan δ_max | kleinste bochtstraal | 0,595 m |
 
-`dynamics.step` begrenst a, δ en v zelf, dus ook elke rollout voldoet aan de grenzen.
+`step` begrenst a, δ en v zelf, dus elke rollout voldoet aan de grenzen.
 
-## 2. Uitvoering in PyBullet
-PyBullet krijgt per regelstap alleen de gekozen (a, δ). Wielmotoren en stuurgewrichten bewegen de auto
-via wrijving met de vloer; de positie wordt nooit direct gezet. De **voetganger** wordt wel gezet
-(vloeiend, elke substap): die is een voorgeschreven obstakel.
+## 2. Uitvoering in PyBullet — `garage_env.py`
+PyBullet krijgt alleen (a, δ). Wielmotoren en stuurgewrichten bewegen de auto via wrijving; zijn positie wordt
+nooit direct gezet. Elk wiel rolt om hetzelfde draaipunt (Ackermann): met κ = tan(δ)/L en y = ±spoor/2 is de
+wielsnelheid achter v(1 − κy), voor v·√((1 − κy)² + (Lκ)²), en de stuurhoek atan2(Lκ, 1 − κy). Eén regelstap
+is 24 substappen. Voetgangers zijn cilinders die elke substap op hun voorgeschreven plek worden gezet.
 
-**Gevonden fout op `main`.** Alle vier de wielen kregen dezelfde snelheid en beide voorwielen dezelfde
-hoek. In een bocht slipt de auto dan. Gemeten draaicirkel bij v = 0,8 m/s:
+**Botsing.** De carrosserie in de racecar-URDF heeft geen botsingsvorm. We voegen een blok van 0,458 × 0,294 m
+toe met de omtrek van de auto. Een botsing is een contactpunt in PyBullet met afstand ≤ 0, elke substap
+gecontroleerd. De vrije afstand tot een voetganger komt uit `getClosestPoints`.
 
-| δ [rad] | bicycle model | `main` | met Ackermann + differentieel |
-|---|---|---|---|
-| 0,1 | 3,24 m | 4,52 m | 3,31 m |
-| 0,3 | 1,05 m | 1,33 m | 1,06 m |
-| 0,5 | 0,595 m | 0,838 m | 0,604 m |
+## 3. Globaal pad: RRT\* — `rrt_star.py`, `reference_path.py`
+Gepland wordt voor een punt (x, y); obstakels zijn opgeblazen met 0,25 m (halve autobreedte 0,147 m plus ca. 0,10 m).
 
-`wheel_commands` laat alle wielen om hetzelfde draaipunt rollen: met κ = tan(δ)/L en y = ±spoor/2 is de
-wielsnelheid achter v(1 − κy) en voor v·√((1 − κy)² + (Lκ)²), en de stuurhoek atan2(Lκ, 1 − κy).
+1. Sample q (kans 5%: het doel), zoek de dichtstbijzijnde knoop, zet een stap van hooguit 0,6 m.
+2. Kies uit de buren binnen r = 0,9 m de ouder met de laagste kosten c(ouder) + afstand.
+3. Herbedraad: buren die via de nieuwe knoop korter uitkomen, krijgen hem als ouder.
+4. Na 1500 samples: het goedkoopste pad dat het doel botsingsvrij bereikt. `None` als dat er niet is.
 
-**Resterend verschil model–PyBullet** (vanaf stilstand, tenzij anders vermeld):
+r is vast. De theorie (Karaman & Frazzoli 2011) laat r krimpen met (log n / n)^(1/2); bij een vaste r blijft RRT\*
+asymptotisch optimaal maar kost elke stap meer. Bij 1500 samples is het pad dus kort, niet bewezen optimaal.
 
-| Proef | Grootste positiefout |
-|---|---|
-| optrekken, rijden, remmen (4 s) | 0,044 m |
-| volle stuurhoek, 2,5 s | 0,098 m |
-| willekeurige inputs over één horizon (20 keer, 2,5 s) | mediaan 0,043 m, max 0,098 m |
+**Gladstrijken.** Eerst 300 pogingen shortcutting (twee punten recht verbinden als dat vrij is). Daarna worden de
+tussenpunten verschoven met kleinste kwadraten (Levenberg–Marquardt) en gaat er een natuurlijke kubische
+spline doorheen. De residuen straffen: kromming boven 1/0,75 m⁻¹, minder dan 0,10 m ruimte tussen de auto en obstakels,
+verandering van kromming, ongelijke puntafstand en lengte. Start, startrichting en doel liggen vast.
+**Waarom zo?** Alleen shortcutting en afronden gaf bochten die krapper zijn dan R_min, en dan strandt elke planner.
 
-De remweg vanaf 0,8 m/s is 0,16 m in PyBullet, gelijk aan v²/2a. Forward Euler voorspelt 0,20 m, omdat
-de positie met de snelheid aan het begin van de stap wordt bijgewerkt. Het model is bij remmen dus iets
-voorzichtig. Omdat elke 0,1 s opnieuw gepland wordt, stapelt de fout niet op.
+**Keuring.** Bochtstraal ≥ 0,60 m en ≥ 0,03 m ruimte voor de auto langs het hele pad. Anders: nieuwe omgeving.
 
-De carrosserie in de racecar-URDF heeft **geen botsingsvorm**, alleen de wielen, lidar en camera. Daarom
-meten we met een rechthoek van 0,458 × 0,294 m die al die vormen omvat (getest).
+`project` geeft per positie s (booglengte van de projectie op het pad, m) en e_lat (afstand dwars op het pad, m, links
+positief). Er wordt alleen dicht bij de huidige s gezocht, zodat een punt niet naar een andere rijstrook springt.
 
-## 3. Kostenfunctie (`costs.py`)
-S_k = Σ_t [ −w_s (s_{t+1} − s_t) + w_d e_lat² + w_p max(0, d_safe − gap)² + C_coll (I_obs + I[gap < 0]) ]
+## 4. Omgeving en seeds — `world.py`, `pedestrian.py`
+`SeedSequence(seed + k·10000).spawn(4)` geeft vier onafhankelijke generatoren: pilaren, voetgangers, RRT\* en
+MPPI-ruis (die laatste altijd met k = 0). k is het aantal eerder verworpen omgevingen. Een omgeving wordt verworpen als
+RRT\* geen pad vindt, het pad niet rijdbaar is, of er geen 3 voetgangers passen. S1, S2 en S3 delen per seed alles.
+
+Een voetganger heeft een kruispunt s_c op het pad, een richting, een snelheid v_p ~ U(0,2; 0,4) m/s en
+t_ontmoet = s_c/0,8 + 0,5 + U(−1, 1) s. Hij verschijnt lopend (minstens 5 s eerder, of is er al op t = 0) en is weg aan het
+eind van zijn lijn. In S3 verdubbelt v_p op t_s ~ U(verschijnen, t_ontmoet).
+Door het verdubbelen is hij er eerder dan t_ontmoet: dat corrigeren we niet, zodat S2 en S3 tot t_s gelijk zijn.
+
+## 5. Predictors: vgl. (10) — `pedestrian.py`
+- **CV:** p̂(t) = p(t₀) + t·Δt·v_p(t₀), t = 1…N. Ziet alleen stap t₀.
+- **Oracle:** de echte posities, inclusief verdubbelen, verschijnen en verdwijnen.
+
+In S2 is CV gelijk aan de oracle zolang de voetganger zichtbaar is. Het enige verschil: de oracle weet ook dat iemand
+over enkele seconden verschijnt of verdwijnt.
+
+## 6. Kostenfunctie: vgl. (7)–(9) — `costs.py`, gedeeld door MPPI en DWA
+S(V_k) = Σ_t J_{k,t}, met
+
+J_{k,t} = −w_s (s(x_{k,t+1}) − s(x_{k,t})) + w_d e_lat² + Σ_i w_p max(0, r_c + r_p + d_safe − d_{i,k,t})²
+ + C_coll (I_obs + Σ_i I[d_{i,k,t} < r_c + r_p])
 
 | Symbool | Betekenis | Waarde |
 |---|---|---|
-| s | booglengte [m] van de projectie van de achteras op het pad | – |
-| e_lat | dwarsafstand [m] van de achteras tot het pad, links positief | – |
-| c_j, n_c, r_c | cirkels die de rechthoek van de auto volledig bedekken: middelpunten, aantal, straal | n_c = 3, r_c = 0,166 m |
-| p̂(t) | voorspelde positie voetganger, p(t₀) + tΔt·ṗ(t₀) | – |
-| d_{k,t} | min_j ‖c_j − p̂‖, afstand tussen **middelpunten** [m] | – |
-| gap | d_{k,t} − r_c − r_p, geschatte vrije afstand [m] | r_p = 0,2 m |
-| d_safe | veiligheidsmarge [m] | 0,3 |
+| k, t, i | rollout, stap in de horizon, voetganger | – |
+| w_s | gewicht op vooruitgang langs het pad | 40 m⁻¹ \* |
+| w_d | gewicht op dwarsafwijking | 10 m⁻² \* |
+| w_p | gewicht op binnendringen van de marge | 200 m⁻² \* |
+| C_coll | straf per stap in botsing | 1000 |
+| c_j, n_c, r_c | cirkels die de auto volledig bedekken: middelpunt, aantal, straal | n_c = 3, r_c = 0,166 m |
+| d_{i,k,t} | min_j ‖c_j(x_{k,t+1}) − p̂_i(t+1)‖, afstand tussen **middelpunten** | – |
+| r_p | straal voetganger | 0,15 m |
+| d_safe | veiligheidsmarge | 0,5 m |
 | I_obs | 1 als een cirkel binnen r_c + 0,03 m van een muur of pilaar komt | – |
-| w_s, w_d, w_p, C_coll | gewichten [1/m], [1/m²], [1/m²], [–] | 20, 1, 200, 1000 |
 
-Elke term is dimensieloos, dus S en λ ook. In deze vorm is max(0, d_safe − gap) hetzelfde als
-max(0, r_c + r_p + d_safe − d) uit vgl. 8. De cirkels steken aan de zijkant 1,9 cm buiten de rechthoek:
-de planner is iets voorzichtiger dan de echte omtrek. Botsing is een straf, geen harde grens.
+Elke term is dimensieloos, dus S en λ ook. Verschil met (8) in het rapport: de som over meerdere voetgangers.
+Botsing is een straf, geen harde grens: ook een plan dat botst kan gekozen worden als alle plannen botsen.
 
-s wordt alleen gezocht in een venster rond de huidige voortgang. Het pad slingert, en zonder venster zou
-een punt op een andere rijstrook geprojecteerd kunnen worden.
+## 7. MPPI: vgl. (5), (11)–(14) — `mppi.py`
+1. v_{k,t} = u_t + ε_{k,t}, ε ~ N(0, Σ), Σ = diag(σ_a², σ_δ²). (5)
+2. Rollouts met F. (6)
+3. S̃_k = S(V_k) + λ Σ_t u_tᵀ Σ⁻¹ ε_{k,t}.
+4. w_k = exp(−(S̃_k − min S̃)/λ) / Σ_j exp(−(S̃_j − min S̃)/λ). (12), (13)
+5. u_t ← u_t + Σ_k w_k ε_{k,t}; begrens, voer u_0 uit, schuif op (de laatste input wordt herhaald). (14)
 
-## 4. MPPI (`mppi.py`)
-1. ε_{k,t} ~ N(0, Σ), v_{k,t} = u_t + ε_{k,t}, met Σ = diag(σ_a², σ_δ²).
-2. Rollouts met het bicycle model.
-3. S̃_k = S_k + γ Σ_t u_tᵀ Σ⁻¹ ε_{k,t}, met γ = λ(1 − α).
-4. w_k = exp(−(S̃_k − min S̃)/λ) / Σ_j exp(−(S̃_j − min S̃)/λ).
-5. u_t ← u_t + Σ_k w_k ε_{k,t}, begrenzen, u_0 uitvoeren, reeks opschuiven.
+**Stap 3** is p(V)/q(V|U) uit (12): ln(p/q) = −Σ_t (u_tᵀΣ⁻¹ε + ½u_tᵀΣ⁻¹u_t); de tweede term is voor alle k gelijk en
+valt weg. Het minimum aftrekken verandert de gewichten niet, maar voorkomt dat exp() overal 0 wordt. De verwachtingen
+in (13)–(14) worden geschat met K samples.
 
-**Waar komt stap 3 vandaan?** Uit p(V)/q(V|U) in vgl. 12: met P = N(0, Σ) en Q = N(u, Σ) is
-ln(p/q) = −Σ(u_tᵀΣ⁻¹ε + ½u_tᵀΣ⁻¹u_t). De tweede term is voor alle k gelijk en valt weg.
-Het minimum aftrekken verandert de gewichten niet, maar voorkomt dat exp() overal 0 wordt.
+| Symbool | Betekenis | Waarde |
+|---|---|---|
+| K, N | aantal samples, horizon (N·Δt = 3 s) | 500, 30 |
+| λ | temperatuur: klein = alleen de beste rollouts tellen | 0,65 \* |
+| σ_a, σ_δ | standaardafwijking van de ruis | 1,5 m/s² \*, 0,4 rad \* |
+| α (`ALPHA`) | 0 = precies de formules van het rapport; > 0 verzwakt stap 3 tot λ(1 − α) | 0 |
 
-**Waarom α = 0,98?** Met α = 0 (de vorm in het voorlopige rapport) trekt de correctie het plan naar u = 0.
-Na een uitwijking bleef de auto dan soms stilstaan: volle stuurhoek kost ongeveer ½·25·(0,5/0,25)²·λ = 50λ,
-meer dan de vooruitgang oplevert. In onze afstelruns gaf dat timeouts. α ∈ [0, 1] is de afzwakking uit
-Williams: de basisverdeling ligt dan rond αu in plaats van rond 0.
-**Vermeld dit in het rapport; vgl. 11–14 gelden letterlijk alleen voor α = 0.**
+Met α = 0 trekt stap 3 het plan naar u = 0. Is λ te groot of Σ te klein, dan wint dat van de vooruitgang en blijft de auto staan:
+in ontwikkelruns met λ = 2 en σ_δ = 0,25 strandden 8 van de 8 S1-runs. Verwacht dit ook bij de grote λ in E2.
+`ess_median` is het effectieve aantal samples 1/Σw_k². Bij de startwaarden is dat vaak maar 1 à 2: MPPI lijkt dan op
+"kies de beste sample". Dat hoort in de discussie.
 
-λ (temperatuur, 2,0): klein = alleen de beste rollout telt, groot = gewoon gemiddelde. `ess_median` in de
-CSV is het effectieve aantal samples 1/Σw_k². Bij een te kleine λ zakt dat naar 1–2, en dan is het in
-feite "kies de beste sample" en geen MPPI meer. Σ bepaalt hoe ver om het huidige plan wordt gezocht:
-σ_a = 1,2 m/s², σ_δ = 0,25 rad.
+## 8. Baseline: DWA — `dwa.py`
+Raster van doelsnelheden × stuurhoeken (10 × 50 \* = 500 kandidaten, evenveel als K). Het venster bevat de snelheden die
+binnen de horizon (15 stappen \*) haalbaar zijn. Elke kandidaat houdt zijn stuurhoek en doelsnelheid vast; de goedkoopste wint.
+Model, grenzen, pad, predictor, marge en kosten zijn gelijk aan MPPI. Aanpassing t.o.v. Fox e.a. (1997): stuurhoeken in
+plaats van draaisnelheden, zodat elke kandidaat voor een auto rijdbaar is. De horizon is korter en wordt apart afgesteld:
+één vaste stuurhoek over 3 s is zelden een bruikbaar plan.
 
-## 5. Baseline: DWA (`dwa.py`)
-Raster van 10 doelsnelheden × 50 stuurhoeken = 500 kandidaten, evenveel als K. Elke kandidaat houdt één
-stuurhoek en doelsnelheid vast; de goedkoopste wint. Zelfde model, grenzen, pad, voorspelling en
-kostenfunctie als MPPI, dus E1 vergelijkt alleen de **zoekmethode**. Verschil: de horizon is 1,5 s
-(MPPI 2,5 s). Op de dev-seeds gaf 1,0 s timeouts en gaven 2,0 en 2,5 s vaker een te kleine marge.
-Omdat DWA minder stappen doorrekent, is een gelijk aantal kandidaten geen gelijke rekentijd.
-
-## 6. Scenario's
-Per seed trekken we: snelheid (nominaal 0,5 of 1,0 m/s, ±10%), startpunt, zijwaartse verschuiving van de
-looplijn (±0,25 m), aankomstmoment op het kruispunt (8,4 ± 0,75 s), moment van gedragsverandering
-(0–1,5 s voor aankomst) en pauzeduur (S5). S1–S5 met dezelfde seed zijn identiek tot dat moment.
-De voetganger staat eerst stil, zodat hij de auto op tijd ontmoet. 8,4 s is de gemeten aankomsttijd
-van een auto zonder voetganger; zonder die afstemming kruisten ze elkaar nauwelijks.
-
-De planner krijgt (toestand, voorspelling). De voorspelling volgt uit de gemeten positie en de
-verplaatsing in de afgelopen stap. Een test controleert dat S1 en S3 tot de verandering dezelfde
-voorspelling geven. Alleen de oracle krijgt de echte toekomst.
-Meetruis (`--noise`): σ = 0,05 m op positie, 0,15 m/s op snelheid, per seed gelijk voor alle planners.
-
-## 7. Metrics
-Per run geldt precies één uitkomst; de run stopt bij de eerste gebeurtenis.
+## 9. Metrics — `simulate.py`, `analyze.py`
+Elke run heeft precies één uitkomst. Binnen één regelstap gaat een botsing voor het doel.
 
 | Metric | Definitie |
 |---|---|
-| botsing voetganger | vrije afstand rechthoek–schijf ≤ 0 in een substap (24 per 0,1 s) |
-| botsing muur | vrije afstand rechthoek–muur/pilaar ≤ 0 in een substap |
-| succes | achteras binnen 0,35 m van het doel, zonder eerdere botsing |
-| timeout | na 40 s geen van bovenstaande |
-| min. vrije afstand | kleinste afstand tussen de **omtrekken** van auto en voetganger over de run |
-| margeschending | min. vrije afstand < 0,2 m; vast, los van d_safe |
-| reistijd | tijd tot het doel, alleen voor geslaagde runs |
-| rekentijd | tijd van `plan()`, zonder simulatie en weergave; vergelijken met experiment TIMING |
-| voorspelfout | gemiddelde afstand tussen voorspelde en echte positie over de horizon |
-| impact_speed | snelheid van de auto bij een botsing met de voetganger |
+| success | ‖(x, y) − g‖ ≤ ε_B = 0,35 m vóór T_max = 40 s, zonder botsing; g = (7,44; 7,44) m |
+| collision (ped / static) | eerste PyBullet-contact was met een voetganger / met een muur of pilaar |
+| timeout | geen botsing en het doel niet gehaald binnen T_max |
+| d_min [m] | kleinste afstand tussen de auto en de rand van een voetganger, over alle substappen en voetgangers; ≤ 0 bij een botsing |
+| travel time t_f [s] | tijd tot het doel, alleen bij success |
+| rekentijd [ms] | wandkloktijd van voorspellen plus plannen per stap; gemiddelde en 95e percentiel per run |
+| oracle gap [pp] | success rate MPPI-oracle min MPPI-CV, zelfde seeds |
 
-Percentages hebben een 95%-Wilson-interval. E1 is gepaard: gebruik de McNemar-toets en vergelijk reistijd
-alleen op scenario's die beide planners halen. De planners zijn afgesteld op seeds 1000–1003; de
-experimenten gebruiken seeds 0–19. Seed 0 is tijdens het opsporen van fouten wel bekeken.
+**Passief of onvermijdbaar.** Twee losse kenmerken van een botsing met een voetganger:
+- *passief* (`hit_passive`): de auto reed bij contact langzamer dan 0,05 m/s, dus de voetganger liep tegen hem aan;
+- *planner of scenario*: ook de oracle botst op dezelfde seed met een voetganger. Dit is het scope-criterium "onvermijdbaar".
+  Botst de oracle niet, dan heet de oorzaak *voorspelling*.
 
-## 8. Resultaten
-3112 runs, seeds 0–19 (E4 en E5: 0–9). Tussen haakjes het 95%-interval. Alles opnieuw te maken met
-`python run_experiments.py`; rekentijden hangen van de computer af.
+`e1_collision_causes` zet beide kenmerken tegen elkaar. Let op: na het eerste verschil in voorspelling rijden beide auto's
+anders. De indeling toont wat perfecte kennis oplevert; het is geen bewijs van de oorzaak per botsing.
 
-**E1, MPPI tegen DWA** (met S0: 220 runs per planner zonder ruis; met ruis 200 zonder S0)
+**Statistiek** (`statistics_tools.py`). Wilson-interval voor percentages. Exacte McNemar: alleen seeds waarop precies één
+planner slaagt tellen, p = 2·P(Bin(b + c, ½) ≤ min(b, c)). Voor d_min en t_f: 95%-bootstrap-interval (10 000 trekkingen) van de
+mediaan van de verschillen per seed; t_f alleen op seeds waar beide slagen.
 
-| | botsing | succes | reistijd (mediaan) |
-|---|---|---|---|
-| MPPI, zonder ruis | 7,3% (4,5–11,5) | 92,3% | 22,2 s |
-| DWA, zonder ruis | 5,5% (3,1–9,3) | 94,5% | 23,9 s |
-| MPPI, met ruis | 10,0% (6,6–14,9) | 88,0% | 23,6 s |
-| DWA, met ruis | 11,0% (7,4–16,1) | 87,5% | 25,2 s |
+## 10. Afstelcriterium — `run_all.choose_best`
+Tuning-seeds 1000–1019, scenario's S2 en S3, MPPI-CV en DWA-CV. Vier sets gedeelde gewichten (w_s, w_d, w_p) × zes eigen
+instellingen per planner (MPPI: λ en Σ; DWA: horizon en raster) = 24 instellingen en 960 runs per planner.
+1. Score = success rate over S2 en S3 samen; bij gelijkspel de kortste mediane travel time.
+2. Per gewichtenset de beste score van elke planner; kies de set met het hoogste gemiddelde van die twee.
+3. Binnen die set krijgt elke planner zijn eigen beste instelling.
 
-Gepaard (200 scenario's): zonder ruis botst alleen MPPI 8 keer en alleen DWA 4 keer (p = 0,39); met ruis
-11 tegen 13 (p = 0,84). **Er is dus geen aangetoond verschil in veiligheid.** MPPI is wel sneller: 1,5 ± 0,2 s
-zonder ruis en 1,3 ± 0,4 s met ruis, op scenario's die beide halen. DWA rekent korter: 3,5 tegen 5,7 ms.
-
-**E2, gedrag** (40 runs per cel). Omkeren (S3) geeft de meeste botsingen, bij MPPI 12,5% zonder en 15,0% met
-ruis, bij DWA 15,0% en 25,0%. De intervallen overlappen sterk. De loopsnelheid weegt zwaarder: bij 0,5 m/s
-botst MPPI in 0,8% (zonder ruis, S0 meegeteld), bij 1,0 m/s in 15,0%.
-
-**Vóór en na de omslag.** Zonder ruis vallen 10 van de 16 MPPI-botsingen vóór de gedragsverandering of in S1,
-steeds bij dezelfde 2 seeds; met ruis 15 van de 20 bij 3 seeds. Omdat S1–S5 tot de omslag gelijk zijn, telt
-zo'n botsing vijf keer mee. De intervallen hierboven gaan uit van onafhankelijke runs en zijn dus te smal.
-Na de omslag botst MPPI 6 keer en DWA 12 keer, met ruis 5 en 17 keer. Per seed getoetst is dat niet
-significant (met ruis p = 0,18). Zie `make_results.py` en de map `resultaten/`.
-
-**S1 is geen botsingsvrije controle.** MPPI botst daar in 2 van 40 runs zonder ruis, DWA nooit. Dat gebeurt
-ongeveer 1 s nadat de stilstaande voetganger gaat lopen, bij het eerste kruispunt met het pad. Vanaf de
-tweede stap is de voorspelling daar juist, dus dit wijst op de planner en niet op de voorspeller.
-
-**Snelheid bij botsing** (E1, alle ruisniveaus). De auto stond vrijwel stil (< 0,05 m/s) bij 8 van de 36
-MPPI-botsingen en 14 van de 34 DWA-botsingen: daar liep de voetganger tegen de auto aan.
-
-**E3, veiligheidsmarge** (MPPI, met ruis, 200 runs per waarde)
-
-| d_safe | botsing | timeout | min. afstand (mediaan) | reistijd (mediaan) |
-|---|---|---|---|---|
-| 0,00 | 16,5% (12,0–22,3) | 0,5% | 0,11 m | 20,9 s |
-| 0,15 | 14,0% (9,9–19,5) | 1,5% | 0,18 m | 21,7 s |
-| 0,30 | 10,0% (6,6–14,9) | 2,0% | 0,29 m | 23,6 s |
-| 0,45 | 10,5% (7,0–15,5) | 4,0% | 0,41 m | 23,8 s |
-| 0,60 | 7,5% (4,6–12,0) | 7,0% | 0,54 m | 24,0 s |
-
-Meer marge geeft minder botsingen, maar meer timeouts en een langere reistijd. Succes is het hoogst bij 0,30 m
-(88,0%), al is het verschil met de buren klein.
-
-**E4, samples en horizon** (met ruis, 100 runs per waarde; rekentijd uit TIMING)
-
-| K (N = 25) | botsing | timeout | ms | | N (K = 500) | botsing | timeout | ms |
-|---|---|---|---|---|---|---|---|---|
-| 50 | 5% | 7% | 1,9 | | 10 | 6% | 58% | 2,1 |
-| 100 | 8% | 2% | 2,4 | | 15 | 2% | 21% | 3,2 |
-| 250 | 9% | 0% | 3,8 | | 25 | 7% | 1% | 5,7 |
-| 500 | 7% | 1% | 5,7 | | 35 | 6% | 2% | 8,7 |
-| 1000 | 1% | 13% | 11,4 | | | | | |
-
-De horizon is het duidelijkst: onder 25 stappen strandt de auto vaak. Bij K is er geen vloeiende trend.
-De 13% timeouts bij K = 1000 zijn **niet verklaard**; λ en Σ zijn afgesteld bij K = 500 en niet opnieuw per K.
-Alle instellingen blijven ver onder de regelstap van 100 ms.
-
-**E5, oracle** (zonder ruis, 100 gepaarde scenario's). Bij d_safe = 0 daalt het aantal botsingen van 8 naar 1
-(p = 0,016). Bij d_safe = 0,3 van 3 naar 0; dat is te weinig om iets te bewijzen (p = 0,25). Perfecte kennis
-helpt dus vooral als er geen marge is. Voor een sterkere uitspraak bij 0,3 m zijn meer seeds nodig.
+d_safe, N en K worden niet afgesteld: dat zijn de middelpunten van E2.

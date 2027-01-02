@@ -12,10 +12,10 @@ Getallen (afmetingen, posities) staan in config.py, niet hier.
 import os
 import tempfile
 import xml.etree.ElementTree as ET
+import config as C              # eerst: zet het aantal rekenthreads
 import numpy as np
 import pybullet as p
 import pybullet_data
-import config as C
 
 
 PARKED = [0.0, 0.0, -5.0]      # hier staat een voetganger die er (nog) niet is

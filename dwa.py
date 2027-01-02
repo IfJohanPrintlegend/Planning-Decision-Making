@@ -12,8 +12,8 @@ Per regelstap:
 Aanpassing t.o.v. de originele DWA (Fox e.a. 1997, voor robots met v en omega): we samplen
 stuurhoeken in plaats van draaisnelheden, zodat elke kandidaat voor een auto uitvoerbaar is.
 """
+import config as C              # eerst: zet het aantal rekenthreads
 import numpy as np
-import config as C
 from costs import TrajectoryCost
 from dynamics import rollout
 

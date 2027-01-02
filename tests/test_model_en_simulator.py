@@ -1,8 +1,8 @@
 """Bicycle model, PyBullet-uitvoering, afstanden en botsingen."""
+import config as C              # eerst: zet het aantal rekenthreads
 import numpy as np
 import pybullet as p
 import pytest
-import config as C
 import dynamics
 from garage_env import GarageEnv, wheel_commands
 

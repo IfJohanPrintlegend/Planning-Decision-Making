@@ -12,8 +12,8 @@ Stap 2 en 3 maken het verschil met gewone RRT: het pad wordt korter naarmate er 
 
 ObstacleMap rekent afstanden tot muren en pilaren vooraf uit op een raster.
 """
+import config as C              # eerst: zet het aantal rekenthreads
 import numpy as np
-import config as C
 
 
 def static_distance(xy, pillars):

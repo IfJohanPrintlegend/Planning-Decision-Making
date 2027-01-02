@@ -13,8 +13,8 @@ i loopt over de voetgangers, d_i = afstand van het voorspelde middelpunt van voe
 dichtstbijzijnde van de N_CIRCLES cirkelmiddelpunten van de auto, r_c = cirkelstraal, r_p = PED_RADIUS.
 Een voetganger die er (volgens de voorspelling) niet is, telt niet mee.
 """
+import config as C              # eerst: zet het aantal rekenthreads
 import numpy as np
-import config as C
 from reference_path import covering_circles
 
 

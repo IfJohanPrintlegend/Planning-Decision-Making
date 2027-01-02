@@ -11,8 +11,8 @@ dus nooit stil: dat zou de constant-velocity-voorspelling ook in S2 fout maken.
 Voetgangers reageren niet op de auto.
 """
 from dataclasses import dataclass
+import config as C              # eerst: zet het aantal rekenthreads
 import numpy as np
-import config as C
 
 
 @dataclass(frozen=True)

@@ -7,8 +7,8 @@ reference_path.py -- VAN RRT*-PAD NAAR REFERENTIEPAD
   ReferencePath   : herbemonstert op vaste afstand en projecteert posities op het pad:
                     s [m] = booglengte (voortgang), e_lat [m] = dwarsafstand (positief = links)
 """
+import config as C              # eerst: zet het aantal rekenthreads
 import numpy as np
-import config as C
 
 
 def resample(points, ds):

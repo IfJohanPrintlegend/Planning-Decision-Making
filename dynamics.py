@@ -6,8 +6,8 @@ Kinematisch bicycle model: toestand x = (x, y, theta, v), input u = (a, delta).
 Werkt ook voor K rollouts tegelijk (arrays met vorm (K, 4) en (K, 2)),
 dat gebruiken MPPI en DWA.
 """
+import config as C              # eerst: zet het aantal rekenthreads
 import numpy as np
-import config as C
 
 
 def step(state, u, dt=C.DT):

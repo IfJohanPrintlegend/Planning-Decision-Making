@@ -18,8 +18,8 @@ RRT* en de ruis van MPPI. Meer trekkingen in het ene onderdeel veranderen dus ni
 """
 from dataclasses import dataclass, field
 import time
+import config as C              # eerst: zet het aantal rekenthreads
 import numpy as np
-import config as C
 from pedestrian import draw_pedestrians
 from reference_path import ReferencePath, drivable, shortcut, smooth
 from rrt_star import ObstacleMap, rrt_star, static_distance
