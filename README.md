@@ -57,7 +57,7 @@ Runs die stranden duren langer, dus reken op uitloop. De voortgangsbalk toont de
 Toetst met 400 nieuwe seeds of een kleine veiligheidsmarge onvoorspelbare voetgangers opvangt (snelheid ×1, ×2, ×3 en omkeren). De opzet
 en de hoofdtoets liggen vooraf vast in [docs/vervolgexperiment_e3.md](docs/vervolgexperiment_e3.md).
 ```bash
-python run_all.py --experiment e3 --workers 4      # 6400 runs, ca. 2 uur
+python run_all.py --experiment e3 --workers 4      # 6400 runs, 2 à 3 uur
 python publish_results.py e3                       # kopieert naar eindresultaten_e3/
 git add eindresultaten_e3 && git commit -m "Resultaten E3" && git push
 ```
