@@ -39,6 +39,20 @@ de 30 runs in S2.
 | E2 neemt de 200 standaardruns (MPPI-CV en oracle) over uit E1 | zelfde seeds, zelfde instellingen; gecontroleerd via een hash van `config.py` |
 | Eén rekenthread per proces | zonder dit werden parallelle runs tientallen keren trager |
 
+## Afstellen: uitkomst en beperking
+Afgesteld op 2 januari 2027 (1920 runs, seeds 1000–1019) en daarna bevroren. Vier gekozen waarden liggen aan de rand van het
+zoekgebied; Timo besloot geen extra ronde te doen. Noem dit als beperking in het verslag.
+
+| Instelling | Gekozen | Geprobeerd |
+|---|---|---|
+| DWA-horizon | 20 | 10, 15, 20 |
+| W_LATERAL | 20 | 5, 10, 20 |
+| λ | 0,3 | 0,3; 0,65; 1,3 |
+| σ_a | 1,5 | 1,0; 1,5 |
+
+Gemiddeld over alle instellingen steeg het succes van DWA van 48% naar 69% naar 76% bij horizon 10, 15 en 20. Een langere horizon
+is niet getest, dus DWA kan met een andere instelling beter zijn dan in E1. Bij λ is het verschil klein: 83% bij 0,3 en 82% bij 0,65.
+
 ## Gebruikte seeds tijdens het bouwen
 1000–1007 en 1020–1049 voor ontwikkelen en startwaarden. Evaluatieseeds 0 en 1 zijn één keer gebruikt in een rooktest en de
 tijdmeting gebruikt seeds 0–4; er zijn geen instellingen op gekozen. Vóór de bouw gebruikte een wegwerpscript de getallen 0–55
