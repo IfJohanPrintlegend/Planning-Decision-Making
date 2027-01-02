@@ -114,7 +114,7 @@ PED_FACTOR = 2.0              # [-]   S3: snelheid na / voor het verdubbelen
 # 6. KOSTENFUNCTIE  (gedeeld door MPPI en DWA, zie costs.py en docs/)
 # =============================================================================
 W_PROGRESS = 40.0        # [1/m]   w_s: beloning per meter vooruitgang langs het pad
-W_LATERAL = 10.0          # [1/m^2] w_d: straf op dwarsafwijking e_lat^2
+W_LATERAL = 20.0          # [1/m^2] w_d: straf op dwarsafwijking e_lat^2
 W_PED = 200.0            # [1/m^2] w_p: straf op binnendringen van de veiligheidsmarge
 C_COLL = 1000.0          # [-]     straf per tijdstap in botsing
 D_SAFE = 0.5             # [m]     veiligheidsmarge rond voetgangers (E2)
@@ -126,14 +126,14 @@ N_CIRCLES = 3            # [-]     aantal cirkels waarmee de planner de auto ben
 # =============================================================================
 K = 500                  # [-] aantal gesamplede inputreeksen per stap (E2)
 N = 30                   # [-] horizon in stappen (N * DT = 3 s vooruit kijken) (E2)
-LAMBDA = 0.65             # [-] temperatuur: klein = kies vooral de allerbeste rollout (E2)
+LAMBDA = 0.3             # [-] temperatuur: klein = kies vooral de allerbeste rollout (E2)
 ALPHA = 0.0              # [-] 0 = basisverdeling P rond u = 0, precies vgl. 11-14 van het rapport
 SIGMA_A = 1.5            # [m/s^2] standaardafwijking ruis op a     (Sigma = diag(sigma^2))
 SIGMA_DELTA = 0.4       # [rad]   standaardafwijking ruis op delta
 
-DWA_N_SPEED = 10         # [-] DWA: aantal doelsnelheden        (10 x 50 = 500 kandidaten,
-DWA_N_STEER = 50         # [-] DWA: aantal stuurhoeken           net zoveel als K)
-DWA_N = 15               # [-] DWA: horizon in stappen
+DWA_N_SPEED = 20         # [-] DWA: aantal doelsnelheden        (20 x 25 = 500 kandidaten,
+DWA_N_STEER = 25         # [-] DWA: aantal stuurhoeken           net zoveel als K)
+DWA_N = 20               # [-] DWA: horizon in stappen
 
 # =============================================================================
 # 8. EVALUATIE  (blijft gelijk, ook als planner-instellingen veranderen)

@@ -1,7 +1,7 @@
 # Technische notities
 
 Uitleg bij de code, bedoeld om zelf het verslag mee te schrijven en te verdedigen. Dit is geen verslagtekst.
-Waarden komen uit `config.py`. **Waarden met een \* zijn startwaarden**: die legt de groep vast na het afstellen (§10).
+Waarden komen uit `config.py`. **Waarden met een \* zijn afgesteld** op de tuning-seeds op 2 januari 2027 (§10).
 Nummers als (8) verwijzen naar de vergelijkingen in het preliminary report.
 
 ## 1. Voertuigmodel: vgl. (1)–(4), (6) — `dynamics.py`
@@ -78,7 +78,7 @@ J_{k,t} = −w_s (s(x_{k,t+1}) − s(x_{k,t})) + w_d e_lat² + Σ_i w_p max(0, r
 |---|---|---|
 | k, t, i | rollout, stap in de horizon, voetganger | – |
 | w_s | gewicht op vooruitgang langs het pad | 40 m⁻¹ \* |
-| w_d | gewicht op dwarsafwijking | 10 m⁻² \* |
+| w_d | gewicht op dwarsafwijking | 20 m⁻² \* |
 | w_p | gewicht op binnendringen van de marge | 200 m⁻² \* |
 | C_coll | straf per stap in botsing | 1000 |
 | c_j, n_c, r_c | cirkels die de auto volledig bedekken: middelpunt, aantal, straal | n_c = 3, r_c = 0,166 m |
@@ -104,18 +104,18 @@ in (13)–(14) worden geschat met K samples.
 | Symbool | Betekenis | Waarde |
 |---|---|---|
 | K, N | aantal samples, horizon (N·Δt = 3 s) | 500, 30 |
-| λ | temperatuur: klein = alleen de beste rollouts tellen | 0,65 \* |
+| λ | temperatuur: klein = alleen de beste rollouts tellen | 0,3 \* |
 | σ_a, σ_δ | standaardafwijking van de ruis | 1,5 m/s² \*, 0,4 rad \* |
 | α (`ALPHA`) | 0 = precies de formules van het rapport; > 0 verzwakt stap 3 tot λ(1 − α) | 0 |
 
 Met α = 0 trekt stap 3 het plan naar u = 0. Is λ te groot of Σ te klein, dan wint dat van de vooruitgang en blijft de auto staan:
 in ontwikkelruns met λ = 2 en σ_δ = 0,25 strandden 8 van de 8 S1-runs. Verwacht dit ook bij de grote λ in E2.
-`ess_median` is het effectieve aantal samples 1/Σw_k². Bij de startwaarden is dat vaak maar 1 à 2: MPPI lijkt dan op
+`ess_median` is het effectieve aantal samples 1/Σw_k². In de ontwikkelruns (λ = 0,65) was dat vaak maar 1 à 2: MPPI lijkt dan op
 "kies de beste sample". Dat hoort in de discussie.
 
 ## 8. Baseline: DWA — `dwa.py`
-Raster van doelsnelheden × stuurhoeken (10 × 50 \* = 500 kandidaten, evenveel als K). Het venster bevat de snelheden die
-binnen de horizon (15 stappen \*) haalbaar zijn. Elke kandidaat houdt zijn stuurhoek en doelsnelheid vast; de goedkoopste wint.
+Raster van doelsnelheden × stuurhoeken (20 × 25 \* = 500 kandidaten, evenveel als K). Het venster bevat de snelheden die
+binnen de horizon (20 stappen \*) haalbaar zijn. Elke kandidaat houdt zijn stuurhoek en doelsnelheid vast; de goedkoopste wint.
 Model, grenzen, pad, predictor, marge en kosten zijn gelijk aan MPPI. Aanpassing t.o.v. Fox e.a. (1997): stuurhoeken in
 plaats van draaisnelheden, zodat elke kandidaat voor een auto rijdbaar is. De horizon is korter en wordt apart afgesteld:
 één vaste stuurhoek over 3 s is zelden een bruikbaar plan.
