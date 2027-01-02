@@ -1,9 +1,8 @@
 __pycache__/
 *.pyc
-last_run.npy
-results/
+results/*
+!results/.gitkeep
 figures/
 *.png
 .venv/
 pdm/
-!resultaten/grafieken/*.png
