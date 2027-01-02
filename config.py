@@ -162,3 +162,12 @@ TUNE_WEIGHTS = ((40.0, 5.0, 200.0), (40.0, 10.0, 200.0), (40.0, 20.0, 200.0), (4
 #                (W_PROGRESS, W_LATERAL, W_PED), gelijk voor MPPI en DWA
 TUNE_MPPI = tuple(dict(lam=lam, sigma=s) for lam in (0.3, 0.65, 1.3) for s in ((1.0, 0.4), (1.5, 0.4)))
 TUNE_DWA = tuple(dict(N=n, n_speed=v, n_steer=d) for n in (10, 15, 20) for v, d in ((10, 50), (20, 25)))
+
+# =============================================================================
+# 10. VERVOLGEXPERIMENT E3  (docs/vervolgexperiment_e3.md)
+# =============================================================================
+E3_SEEDS = tuple(range(3000, 3400))       # nieuw, los van alle eerdere seeds (ook na opnieuw trekken)
+E3_DEV_SEEDS = tuple(range(4000, 4060))   # ontwikkelen en rooktest
+E3_BEHAVIOURS = {"x1": 1.0, "x2": 2.0, "x3": 3.0, "reverse": -1.0}   # factor op de snelheid vanaf t_switch
+E3_D_SAFE = (0.0, 0.25)                   # [m] veiligheidsmarges
+E3_REVERSE_WINDOW = 1.0                   # [s] omkeren: U(0, window) na het kruispunt

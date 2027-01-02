@@ -7,4 +7,5 @@ figures/
 .venv/
 pdm/
 !eindresultaten/figures/
+!eindresultaten_e3/figures/
 !voorbeelden/*.png

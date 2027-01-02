@@ -60,7 +60,7 @@ def run(world, planner_name="mppi_cv", gui=False, on_step=None, **options):
     """Voer één run uit. Geeft (metrics-dict, log-dict). Definities: docs/technische_notities.md."""
     planner_cls, predictor_cls = PLANNERS[planner_name]
     planner, predictor = planner_cls(world.obstacles, seed=mppi_seed(world.seed), **options), predictor_cls()
-    crowd = Crowd(world.pedestrians, world.doubling, STEPS + planner.N + 1)
+    crowd = Crowd(world.pedestrians, world.doubling, STEPS + planner.N + 1, world.factor)
     has_peds = len(world.pedestrians) > 0
     env = GarageEnv(world.pillars, len(world.pedestrians), gui)
     try:

@@ -41,10 +41,11 @@ class World:
     rrt_length: float = np.nan      # [m]  lengte van het ruwe RRT*-pad
     rrt_time: float = np.nan        # [s]  rekentijd van RRT* (zonder gladstrijken)
     smooth_time: float = np.nan     # [s]  rekentijd van shortcutting en gladstrijken
+    factor: float = C.PED_FACTOR    # [-]  snelheid na / voor t_switch; alleen E3 wijkt hiervan af
 
     @property
     def doubling(self):
-        return self.scenario == "S3"
+        return self.scenario == "S3" and self.factor != 1
 
 
 def generators(seed, attempt=0):

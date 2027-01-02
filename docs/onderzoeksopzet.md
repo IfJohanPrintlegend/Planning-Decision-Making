@@ -66,5 +66,8 @@ K 100 / 250 / **500** / 1000 / 2000. Σ wordt niet gevarieerd.
 ## Metrics en statistiek
 Definities: [technische_notities.md](technische_notities.md) §9. Berekening: `simulate.run`, `analyze.py`, `statistics_tools.py`.
 
+## Uitbreiding na E1 en E2
+**E3** toetst de belangrijkste bevinding met nieuwe seeds en voegt ×3 en omkeren toe: [vervolgexperiment_e3.md](vervolgexperiment_e3.md).
+
 ## Buiten scope
-Handgemaakt pad, verbeteringen aan MPPI, variatie van Σ, voetgangers die stoppen of omkeren, andere predictors, MPC.
+Handgemaakt pad, verbeteringen aan MPPI, variatie van Σ, voetgangers die stoppen (omkeren alleen in E3), andere predictors, MPC.

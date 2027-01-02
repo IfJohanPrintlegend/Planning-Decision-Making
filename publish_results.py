@@ -1,7 +1,8 @@
 """
 publish_results.py -- DEFINITIEVE RESULTATEN IN GIT ZETTEN
 ==========================================================
-    python publish_results.py
+    python publish_results.py         # E1, E2, tune en timing -> eindresultaten/
+    python publish_results.py e3      # vervolgexperiment      -> eindresultaten_e3/
 
 Kopieert na de grote runs de tabellen, figuren, runs.csv en meta.json uit results/ naar
 eindresultaten/. Die map gaat wel mee in git, zodat de hele groep met dezelfde getallen werkt.
@@ -39,7 +40,7 @@ def check(source, plan):
         with open(os.path.join(folder, "meta.json")) as f:
             if json.load(f)["config_hash"] != run_all.config_hash(experiment):
                 problems.append(f"{experiment}: gedraaid met andere instellingen dan config.py nu heeft")
-    newest = max([os.path.getmtime(os.path.join(source, e, "runs.csv")) for e in ("e1", "e2", "timing")
+    newest = max([os.path.getmtime(os.path.join(source, e, "runs.csv")) for e in plan if e != "tune"
                   if os.path.exists(os.path.join(source, e, "runs.csv"))], default=0)
     for name in ("tables", "figures"):
         folder = os.path.join(source, name)
@@ -58,6 +59,8 @@ def overview(source, plan):
             last = json.load(f)["sessions"][-1]
         lines.append(f"| {e} | {len(jobs)} | {last['date']} | `{last['git_commit'][:7]}` | "
                      f"{'ja' if last['uncommitted_changes'] else 'nee'} |")
+    if "e3" in plan:
+        lines += ["", "Opzet, hoofdtoets en spelregels: [docs/vervolgexperiment_e3.md](../docs/vervolgexperiment_e3.md)."]
     lines += ["", "## Tabellen", ""]
     for name in sorted(f for f in os.listdir(os.path.join(source, "tables")) if f.endswith(".csv")):
         lines.append(f"- [{name[:-4]}](tables/{name}) ([LaTeX](tables/{name[:-4]}.tex))")
@@ -92,4 +95,9 @@ def publish(source, target, plan):
 
 
 if __name__ == "__main__":
-    sys.exit(publish(os.path.join(run_all.ROOT, "results"), TARGET, planned()))
+    source = os.path.join(run_all.ROOT, "results")
+    if sys.argv[1:] == ["e3"]:
+        sys.exit(publish(os.path.join(source, "vervolg"), TARGET + "_e3", dict(e3=run_all.jobs_e3(C.E3_SEEDS))))
+    if sys.argv[1:]:
+        sys.exit("gebruik: python publish_results.py [e3]")
+    sys.exit(publish(source, TARGET, planned()))

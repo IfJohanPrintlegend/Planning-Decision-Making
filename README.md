@@ -53,6 +53,15 @@ Runs die stranden duren langer, dus reken op uitloop. De voortgangsbalk toont de
 - **Fouten?** Die staan in `results/<experiment>/errors.log` en stoppen de rest niet.
 - **`--seeds 20`** draait minder seeds. Daarna zonder deze optie starten vult aan tot 100.
 
+### Vervolgexperiment E3
+Toetst met 400 nieuwe seeds of een kleine veiligheidsmarge onvoorspelbare voetgangers opvangt (snelheid ×1, ×2, ×3 en omkeren). De opzet
+en de hoofdtoets liggen vooraf vast in [docs/vervolgexperiment_e3.md](docs/vervolgexperiment_e3.md).
+```bash
+python run_all.py --experiment e3 --workers 4      # 6400 runs, ca. 2 uur
+python publish_results.py e3                       # kopieert naar eindresultaten_e3/
+git add eindresultaten_e3 && git commit -m "Resultaten E3" && git push
+```
+
 ## 3. Waar staan de resultaten?
 | Map | Inhoud |
 |---|---|
@@ -102,11 +111,13 @@ pakketversies; alleen de rekentijd verschilt). Instellingen uit E2 speel je na d
 | `run_all.py`, `analyze.py`, `statistics_tools.py` | experimenten, tabellen en figuren, statistiek |
 | `publish_results.py` | definitieve resultaten naar `eindresultaten/` kopiëren |
 | `examples.py` | voorbeeldruns als figuur en video, naar [voorbeelden/](voorbeelden/README.md) |
+| `analyze_e3.py` | tabellen en figuur van E3 |
 | `demo.py` | afspelen en opnemen |
 | `tests/` | automatische tests |
 
 ## 7. Documentatie
 - [onderzoeksopzet.md](docs/onderzoeksopzet.md): de scope, met per onderdeel de code
+- [vervolgexperiment_e3.md](docs/vervolgexperiment_e3.md): opzet van E3, vooraf vastgelegd
 - [technische_notities.md](docs/technische_notities.md): vergelijkingen, symbolen, algoritmes, seeds, metrics
 - [keuzes_implementatie.md](docs/keuzes_implementatie.md): keuzes waar de scope niets zei, **lees deze na**
 - [resultaten_formaat.md](docs/resultaten_formaat.md), [hergebruik_en_ai.md](docs/hergebruik_en_ai.md), [feedbacktabel.md](docs/feedbacktabel.md)

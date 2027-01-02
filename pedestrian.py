@@ -10,7 +10,7 @@ Een voetganger verschijnt lopend aan het begin van zijn lijn en is weg aan het e
 dus nooit stil: dat zou de constant-velocity-voorspelling ook in S2 fout maken.
 Voetgangers reageren niet op de auto.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import config as C              # eerst: zet het aantal rekenthreads
 import numpy as np
 
@@ -30,13 +30,14 @@ class Pedestrian:
     def t_start(self):
         return self.t_meet - self.before / self.speed
 
-    def state(self, t, doubling):
-        """(positie, snelheid) op tijden t (array); NaN als de voetganger er niet is."""
+    def state(self, t, doubling, factor=C.PED_FACTOR):
+        """(positie, snelheid) op tijden t (array); NaN als de voetganger er niet is.
+        doubling: vanaf t_switch is de snelheid factor keer zo groot (E3: ook 3, of -1 = omkeren)."""
         t = np.asarray(t, float)
         walked = self.speed * (t - self.t_start)
         speed = np.full(t.shape, self.speed)
         if doubling:
-            extra = (C.PED_FACTOR - 1) * self.speed
+            extra = (factor - 1) * self.speed
             walked = walked + extra * np.maximum(t - self.t_switch, 0)
             speed = speed + extra * (t >= self.t_switch)
         d = np.asarray(self.direction)
@@ -107,12 +108,29 @@ def draw_pedestrians(obstacles, path, rng, tries=2000):
     return None
 
 
+def with_behaviour(pedestrians, behaviour):
+    """E3: dezelfde voetgangers met ander gedrag. Geeft (voetgangers, factor op de snelheid).
+
+    x1, x2, x3: op t_switch verandert de snelheid met die factor (x2 is precies S3).
+    reverse: de voetganger keert om, kort nadat hij het pad is overgestoken. Het moment ligt uniform in
+    [t_meet, t_meet + E3_REVERSE_WINDOW], maar altijd voor het eind van zijn lijn. We gebruiken hetzelfde
+    random getal als voor t_switch, zodat er geen extra trekking nodig is."""
+    factor = C.E3_BEHAVIOURS[behaviour]
+    if behaviour != "reverse":
+        return pedestrians, factor
+    out = []
+    for q in pedestrians:
+        f = (q.t_meet - q.t_switch) * q.speed / q.before            # de oorspronkelijke U(0, 1)
+        out.append(replace(q, t_switch=q.t_meet + f * min(C.E3_REVERSE_WINDOW, 0.9 * q.after / q.speed)))
+    return out, factor
+
+
 class Crowd:
     """Alle voetgangers van een run, vooraf uitgerekend op elke regelstap."""
 
-    def __init__(self, pedestrians, doubling, steps):
+    def __init__(self, pedestrians, doubling, steps, factor=C.PED_FACTOR):
         t = np.arange(steps + 1) * C.DT
-        states = [q.state(t, doubling) for q in pedestrians]
+        states = [q.state(t, doubling, factor) for q in pedestrians]
         self.pos = np.array([a for a, _ in states]).reshape(len(states), steps + 1, 2)
         self.vel = np.array([b for _, b in states]).reshape(len(states), steps + 1, 2)
 

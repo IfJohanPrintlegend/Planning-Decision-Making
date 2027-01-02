@@ -5,6 +5,7 @@ run_all.py -- ALLE EXPERIMENTEN STARTEN
     python run_all.py --experiment all --quick              # rooktest, 2 seeds, naar results/quick/
     python run_all.py --experiment tune --workers 4         # afstellen, schrijft results/tune/best.json
     python run_all.py --experiment timing                   # rekentijd, altijd 1 worker
+    python run_all.py --experiment e3 --workers 4           # vervolgexperiment, naar results/vervolg/
     python run_all.py --experiment analyze                  # alleen tabellen en figuren opnieuw
 
 Elke run is één regel in results/<experiment>/runs.csv en wordt direct weggeschreven. Start je
@@ -23,6 +24,7 @@ import subprocess
 import sys
 import time
 import traceback
+from dataclasses import replace
 from importlib.metadata import version
 from multiprocessing import get_context
 import config as C
@@ -37,6 +39,7 @@ METRICS = ("outcome", "success", "collision_ped", "collision_static", "timeout",
            "encounters", "progress", "ess_median", "hit_time", "hit_ped", "hit_speed", "hit_passive", "hit_doubled",
            "hit_since_switch", "hit_switch_to_meet", "hit_dist_at_switch")
 COLUMNS = KEY + SETTINGS + METRICS + ("wall_s",)
+E3_COLUMNS = COLUMNS + ("met_after_change", "d_min_after_change")       # alleen in results/vervolg/e3
 SCENARIOS, PLANNERS = ("S0", "S1", "S2", "S3"), ("mppi_cv", "mppi_oracle", "dwa_cv")
 
 
@@ -77,6 +80,29 @@ def jobs_tune(seeds):
     return out
 
 
+def jobs_e3(seeds):
+    """Vervolgexperiment: 4 gedragingen x 2 marges x MPPI-CV en MPPI-oracle, in de omgeving van S3.
+    param = gedrag, value = d_safe."""
+    return [job("e3", "S3", pl, s, b, d, dict(d_safe=d)) for s in seeds for b in C.E3_BEHAVIOURS
+            for d in C.E3_D_SAFE for pl in ("mppi_cv", "mppi_oracle")]
+
+
+def after_change(log):
+    """E3: hoeveel voetgangers kwamen nog dicht bij de auto nadat hun gedrag veranderde, en hoe dicht?
+    Berekend op de regelstappen (0.1 s), met de rechthoek van de auto en de schijf van de voetganger."""
+    x = log["state"]
+    d = log["peds"] - x[:, None, :2]
+    cos, sin = np.cos(x[:, 2])[:, None], np.sin(x[:, 2])[:, None]
+    along, across = cos * d[..., 0] + sin * d[..., 1], -sin * d[..., 0] + cos * d[..., 1]
+    ox = np.maximum(C.CAR_REAR - along, along - C.CAR_FRONT)
+    oy = np.abs(across) - C.CAR_HALF_WIDTH
+    gap = np.hypot(np.maximum(ox, 0), np.maximum(oy, 0)) + np.minimum(np.maximum(ox, oy), 0) - C.PED_RADIUS
+    late = np.arange(len(x))[:, None] * C.DT >= log["t_switch"][None]
+    gap = np.where(late & np.isfinite(gap), gap, np.inf).min(0)
+    return dict(met_after_change=int((gap < C.ENCOUNTER_DIST).sum()),
+                d_min_after_change=float(gap.min()) if np.isfinite(gap).any() else np.nan)
+
+
 def jobs_timing(seeds):
     """Alle instellingen waarvan de rekentijd in het verslag komt, in S3 (drie voetgangers)."""
     out = [job("timing", "S3", "dwa_cv", s) for s in seeds]
@@ -89,6 +115,7 @@ _worlds = {}
 
 def one_run(item):
     """Draait in een worker. Geeft (rij, log, foutmelding)."""
+    from pedestrian import with_behaviour
     from simulate import PLANNERS as CLASSES, run
     from world import make_world
     tic = time.perf_counter()
@@ -111,8 +138,14 @@ def one_run(item):
             if len(_worlds) > 3:
                 _worlds.pop(next(iter(_worlds)))
             _worlds[name] = make_world(*name)
-        metrics, log = run(_worlds[name], item["planner"], **o)
+        world = _worlds[name]
+        if item["experiment"] == "e3":
+            peds, factor = with_behaviour(world.pedestrians, item["param"])
+            world = replace(world, pedestrians=peds, factor=factor)
+        metrics, log = run(world, item["planner"], **o)
         row.update(metrics, wall_s=time.perf_counter() - tic)
+        if item["experiment"] == "e3":
+            row.update(after_change(log))
         return row, log, None
     except Exception:
         return row, None, traceback.format_exc()
@@ -132,9 +165,11 @@ def config_values():
 
 def config_hash(experiment):
     """Hash van alle instellingen die een run van dit experiment kunnen veranderen."""
-    skip = {"EVAL_SEEDS", "TUNE_SEEDS", "TIMING_SEEDS", "QUICK_SEEDS"}
-    if experiment == "e1":
+    skip = {"EVAL_SEEDS", "TUNE_SEEDS", "TIMING_SEEDS", "QUICK_SEEDS", "E3_SEEDS", "E3_DEV_SEEDS"}
+    if experiment in ("e1", "e3"):
         skip |= {"E2_VALUES"}
+    if experiment != "e3":                  # zo blijven de hashes van de eerdere experimenten gelijk
+        skip |= {k for k in vars(C) if k.startswith("E3_")}
     if experiment != "tune":
         skip |= {"TUNE_WEIGHTS", "TUNE_MPPI", "TUNE_DWA"}
     values = {k: v for k, v in config_values().items() if k not in skip}
@@ -155,6 +190,10 @@ def read_rows(folder):
     with open(path, newline="") as f:
         # een halve laatste regel (stroomuitval) heeft lege velden: die run wordt opnieuw gedaan
         return [r for r in csv.DictReader(f) if None not in r.values() and r.get("wall_s")]
+
+
+def columns(experiment):
+    return E3_COLUMNS if experiment == "e3" else COLUMNS
 
 
 def key_of(row):
@@ -191,7 +230,7 @@ def prepare(folder, experiment, workers, fresh):
         json.dump(meta, f, indent=1, default=str)
     rows = read_rows(folder)
     with open(os.path.join(folder, "runs.csv"), "w", newline="") as f:      # laat een halve regel weg
-        w = csv.DictWriter(f, COLUMNS)
+        w = csv.DictWriter(f, columns(experiment))
         w.writeheader()
         w.writerows(rows)
     return rows
@@ -216,7 +255,7 @@ def execute(experiment, jobs, folder, workers, fresh=False, reuse=None):
     todo = [j for j in jobs if key_of(j) not in done]
     print(f"{experiment}: {len(jobs)} runs, {len(jobs) - len(todo)} al klaar, {workers} worker(s)")
     runs_file = open(os.path.join(folder, "runs.csv"), "a", newline="")
-    writer = csv.DictWriter(runs_file, COLUMNS)
+    writer = csv.DictWriter(runs_file, columns(experiment))
 
     if reuse and os.path.exists(os.path.join(reuse, "meta.json")):
         with open(os.path.join(reuse, "meta.json")) as f:
@@ -308,8 +347,8 @@ def write_best(folder):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Experimenten van groep 30", formatter_class=argparse.RawTextHelpFormatter)
-    ap.add_argument("--experiment", required=True, choices=["tune", "e1", "e2", "timing", "analyze", "all"],
-                    help="all = e1 + e2 + analyze")
+    ap.add_argument("--experiment", required=True, choices=["tune", "e1", "e2", "timing", "analyze", "all", "e3"],
+                    help="all = e1 + e2 + analyze; e3 = vervolgexperiment met eigen analyse")
     ap.add_argument("--workers", type=int, default=4, help="aantal runs tegelijk (standaard 4)")
     ap.add_argument("--quick", action="store_true", help="rooktest met 2 seeds, naar results/quick/")
     ap.add_argument("--seeds", type=int, help=f"aantal seeds (standaard {C.EVAL_SEEDS} voor e1 en e2)")
@@ -338,6 +377,12 @@ def main(argv=None):
         if args.workers != 1:
             print("timing draait altijd met 1 worker, zodat runs elkaar niet vertragen")
         errors += execute("timing", jobs_timing(C.TIMING_SEEDS[:n]), folder("timing"), 1, args.fresh)
+    if args.experiment == "e3":
+        import analyze_e3
+        follow = os.path.join(out, "vervolg")
+        seeds = C.E3_DEV_SEEDS[:n] if args.quick else C.E3_SEEDS[:n]
+        errors += execute("e3", jobs_e3(seeds), os.path.join(follow, "e3"), args.workers, args.fresh)
+        analyze_e3.analyze(follow)
     if args.experiment in ("analyze", "all", "timing"):
         from analyze import analyze
         analyze(out)
