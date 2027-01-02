@@ -1,70 +1,107 @@
-# PDM project – groep 30: MPPI door een parkeergarage met voetganger
+# PDM project – groep 30: MPPI door een parkeergarage met voetgangers
 
-MPPI en een DWA-baseline (NumPy) plannen, PyBullet voert uit, matplotlib maakt de plots.
+RRT\* plant een pad, MPPI (of de baseline DWA) volgt het en ontwijkt voetgangers, PyBullet voert uit. Deze branch bevat het
+volledige onderzoek: E1 (effect van onvoorspelbaarheid) en E2 (invloed van planner-parameters).
 
-## Installeren
-pybullet heeft op Linux alleen kant-en-klare pakketten tot en met **Python 3.11**. Met een nieuwere
-Python moet pip het zelf compileren (duurt lang, vereist `g++`).
+## 1. Installeren
+PyBullet heeft op Linux kant-en-klare pakketten tot en met **Python 3.11**. Met een nieuwere Python moet pip het zelf compileren.
 
 ```bash
-python3.11 -m venv .venv            # of: uv venv --python 3.11 .venv
+python3.11 -m venv .venv            # of: uv venv --python 3.11 --seed .venv
 source .venv/bin/activate
-pip install -r requirements.txt     # met uv: uv pip install -r requirements.txt
+pip install -r requirements.txt
+python -m pytest -q                 # tests, ongeveer 1 minuut
 ```
 In VS Code: *Python: Select Interpreter* → `.venv/bin/python`.
 
-## Draaien
+## 2. Het onderzoek draaien
 ```bash
-python simulate.py                                     # MPPI, S1, met 3D-venster
-python simulate.py --planner dwa --scenario S3         # baseline, voetganger keert om
-python simulate.py --nogui --speed 1.0 --seed 4        # zonder venster
-python simulate.py --oracle                            # planner kent de echte toekomst
-python simulate.py --noise --dsafe 0.45                # meetruis, andere veiligheidsmarge
-python plots.py                                        # baan van de laatste run
-python plots.py --samples                              # MPPI-samples en voorspelling
-python demo.py --scenario S3                           # video zonder venster
-python -m pytest -q                                    # tests (ca. 20 s)
+# a. controle: alles met 2 seeds, naar results/quick/
+python run_all.py --experiment all --quick --workers 4
+
+# b. afstellen op de tuning-seeds 1000-1019
+python run_all.py --experiment tune --workers 4
+```
+**c.** Zet de regels die dit commando afdrukt (ook in `results/tune/best.json`) zelf in `config.py` en commit dat. Vanaf nu staan de
+instellingen vast. Verander ze niet meer nadat je evaluatieresultaten hebt gezien.
+
+```bash
+# d. E1, E2 en de analyse
+python run_all.py --experiment all --workers 4
+
+# e. rekentijd voor het verslag: 1 worker, doe verder niets op de computer
+python run_all.py --experiment timing
+
+# f. alleen tabellen en figuren opnieuw
+python run_all.py --experiment analyze
 ```
 
-| Scenario | Voetganger |
+**Geschatte looptijd** op een laptop met 4 kernen (Intel i7-1165G7), uit korte metingen van 32 tot 96 runs:
+
+| Stap | Runs | 4 workers | 1 worker |
+|---|---|---|---|
+| tune | 1920 | ca. 45 min | ca. 1,5 uur |
+| E1 | 1200 | ca. 25 min | ca. 50 min |
+| E2 | 1700, waarvan 100 uit E1 | ca. 45 min | ca. 1,5 uur |
+| timing | 90 | – | ca. 5 min |
+
+Runs die stranden duren langer, dus reken op uitloop. De voortgangsbalk toont de geschatte resterende tijd.
+
+- **Afgebroken?** Geef hetzelfde commando nog een keer; bestaande runs worden overgeslagen.
+- **`config.py` veranderd?** Dan weigert het script om door te gaan in dezelfde map. Met `--fresh` begint het opnieuw en wordt de oude map
+  hernoemd, niet gewist.
+- **Fouten?** Die staan in `results/<experiment>/errors.log` en stoppen de rest niet.
+- **`--seeds 20`** draait minder seeds. Daarna zonder deze optie starten vult aan tot 100.
+
+## 3. Waar staan de resultaten?
+| Map | Inhoud |
 |---|---|
-| S0 | geen |
-| S1 | loopt door met constante snelheid |
-| S2 / S3 / S4 | stopt / keert om / versnelt op een willekeurig moment |
-| S5 | aarzelt: stopt 0,5–2 s en loopt dan door (extra t.o.v. het voorlopige rapport) |
+| `results/e1`, `e2`, `tune`, `timing` | `runs.csv` (één regel per run), `meta.json` (instellingen, versies, commit), `traj/` |
+| `results/tables` | tabellen als CSV en LaTeX |
+| `results/figures` | figuren als PDF |
 
-## Experimenten
+Elke kolom en elk bestand: [docs/resultaten_formaat.md](docs/resultaten_formaat.md). `results/` gaat niet mee in git: maak zelf een kopie.
+
+## 4. Demo en één seed naspelen
 ```bash
-python run_experiments.py --count                      # aantal runs, uit de configuratie berekend
-python run_experiments.py --smoke                      # kleine controle, naar results/smoke
-python run_experiments.py E1 E3 --seeds 20 --jobs 4    # selectie
-python run_experiments.py                              # alles (3112 runs)
-python run_experiments.py --summary                    # tabellen van bestaande CSV's
-python plots.py --experiments                          # figuren naar figures/
-python make_results.py                                 # map resultaten/ met grafieken en tabellen
+python demo.py --scenario S3 --seed 0                            # live in het PyBullet-venster
+python demo.py --scenario S3 --seed 0 --planner dwa_cv --video   # opnemen, naar results/demo/
+python simulate.py --nogui --scenario S3 --seed 17               # alleen de getallen
 ```
-Elke run is één regel in `results/<experiment>.csv`, ook als hij mislukt: scenario, seed, begin-
-condities, planner en parameters, uitkomst, vrije afstand, reistijd en rekentijd. Definities staan in
-[docs/technische_notities.md](docs/technische_notities.md).
+Planners: `mppi_cv`, `mppi_oracle`, `dwa_cv`. Dezelfde seed met dezelfde `config.py` geeft dezelfde run als in het experiment (op dezelfde
+pakketversies; alleen de rekentijd verschilt). Instellingen uit E2 speel je na door ze tijdelijk in `config.py` te zetten.
 
-## Structuur
+## 5. Scenario's
+| | Muren | 5 willekeurige pilaren | 3 voetgangers | Snelheid verdubbelt |
+|---|:-:|:-:|:-:|:-:|
+| S0 | ✔ | | | |
+| S1 | ✔ | ✔ | | |
+| S2 | ✔ | ✔ | ✔ | |
+| S3 | ✔ | ✔ | ✔ | ✔ |
+
+## 6. Bestanden
 | Bestand | Wat |
 |---|---|
-| `config.py` | alle parameters |
-| `dynamics.py` | kinematisch bicycle model en rollouts |
-| `reference_path.py` | glad pad, projectie op booglengte s en dwarsafwijking e_lat |
+| `config.py` | alle instellingen |
+| `world.py` | een seed wordt een omgeving: pilaren, pad, voetgangers |
+| `rrt_star.py`, `reference_path.py` | globaal pad, gladstrijken, projectie op s en e_lat |
+| `pedestrian.py` | voetgangers, predictors CV en oracle |
+| `dynamics.py` | kinematisch bicycle model |
 | `costs.py` | kostenfunctie, gedeeld door beide planners |
-| `mppi.py` / `dwa.py` | de planner / de baseline, beide met `plan(observation, path)` |
-| `pedestrian.py` | scenario's per seed, gedrag, constant-velocity-voorspelling, oracle |
-| `garage_env.py` | PyBullet: garage, auto (Ackermann-aansturing), voetganger, botsingen |
+| `mppi.py`, `dwa.py` | de planner en de baseline |
+| `garage_env.py` | PyBullet: garage, auto, voetgangers, botsingen |
 | `simulate.py` | één run en de metrics |
-| `run_experiments.py` / `plots.py` / `demo.py` | experimenten / figuren / video |
+| `run_all.py`, `analyze.py`, `statistics_tools.py` | experimenten, tabellen en figuren, statistiek |
+| `demo.py` | afspelen en opnemen |
 | `tests/` | automatische tests |
-| `docs/` | wiskunde, metrics, validatie, resultaten, feedbacktabel, review voorlopig rapport |
 
-## Bekende beperkingen
-- De voetganger reageert niet op de auto en kan sneller zijn dan de auto (tot 1,1 m/s tegen 0,8 m/s;
-  1,65 m/s in S4). Een deel van de botsingen is daardoor mogelijk niet te vermijden.
-- De voetganger is een cilinder die langs een vaste lijn beweegt, geen fysisch lopend lichaam.
-- De auto is een schaalmodel van 46 cm en kan niet achteruit.
-- `results/` en `figures/` staan in `.gitignore`: maak ze opnieuw met de commando's hierboven.
+## 7. Documentatie
+- [onderzoeksopzet.md](docs/onderzoeksopzet.md): de scope, met per onderdeel de code
+- [technische_notities.md](docs/technische_notities.md): vergelijkingen, symbolen, algoritmes, seeds, metrics
+- [keuzes_implementatie.md](docs/keuzes_implementatie.md): keuzes waar de scope niets zei, **lees deze na**
+- [resultaten_formaat.md](docs/resultaten_formaat.md), [hergebruik_en_ai.md](docs/hergebruik_en_ai.md), [feedbacktabel.md](docs/feedbacktabel.md)
+
+## 8. Bekende beperkingen
+- Voetgangers reageren niet op de auto en lopen langs een vaste rechte lijn.
+- De auto is een schaalmodel van 46 cm en kan niet achteruit. Staat hij eenmaal met zijn neus tegen een pilaar, dan volgt een timeout.
+- RRT\* plant voor een opgeblazen punt, niet voor de echte auto; de keuring van het pad vangt dat op.

@@ -128,7 +128,7 @@ def config_values():
 
 def config_hash(experiment):
     """Hash van alle instellingen die een run van dit experiment kunnen veranderen."""
-    skip = {"EVAL_SEEDS", "TUNE_SEEDS", "TIMING_SEEDS"}
+    skip = {"EVAL_SEEDS", "TUNE_SEEDS", "TIMING_SEEDS", "QUICK_SEEDS"}
     if experiment == "e1":
         skip |= {"E2_VALUES"}
     if experiment != "tune":
@@ -315,10 +315,13 @@ def main(argv=None):
     if args.workers < 1 or (args.seeds is not None and args.seeds < 1):
         ap.error("--workers en --seeds moeten minstens 1 zijn")
     out = os.path.join(args.out, "quick") if args.quick else args.out
-    n = args.seeds or (2 if args.quick else None)
+    n = args.seeds
     if (n or C.EVAL_SEEDS) > min(C.TUNE_SEEDS):
         ap.error("de evaluatieseeds zouden de tuning-seeds overlappen")
     seeds, errors = range(n or C.EVAL_SEEDS), 0
+    if args.quick:
+        n = min(n or 2, len(C.QUICK_SEEDS))
+        seeds = C.QUICK_SEEDS[:n]
     folder = lambda e: os.path.join(out, e)                                      # noqa: E731
     if args.experiment == "tune":
         errors += execute("tune", jobs_tune(C.TUNE_SEEDS[:n]), folder("tune"), args.workers, args.fresh)

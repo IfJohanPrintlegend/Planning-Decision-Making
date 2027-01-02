@@ -146,6 +146,7 @@ ENCOUNTER_DIST = 1.0     # [m]   binnen deze vrije afstand telt een voetganger a
 # =============================================================================
 EVAL_SEEDS = 100                          # [-] evaluatieseeds 0 .. EVAL_SEEDS-1 (E1 en E2)
 TUNE_SEEDS = tuple(range(1000, 1020))     # alleen voor afstellen, nooit voor resultaten
+QUICK_SEEDS = (2000, 2001)                # rooktest (--quick): los van de evaluatieseeds
 TIMING_SEEDS = tuple(range(5))            # rekentijdmeting: weinig seeds, één run tegelijk
 
 # E2: één parameter tegelijk, de standaardwaarde staat in het midden.
